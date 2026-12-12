@@ -125,6 +125,30 @@ export const ro = {
     doubleDotted: 'cu două puncte',
     rest: (name: string) => `pauză de ${name}`,
   },
+  /** Interval names, keyed by interval code (used by src/core/scales.ts). */
+  intervals: {
+    P1: 'prima perfectă',
+    m2: 'secundă mică',
+    M2: 'secundă mare',
+    m3: 'terță mică',
+    M3: 'terță mare',
+    P4: 'cvartă perfectă',
+    A4: 'cvartă mărită',
+    d5: 'cvintă micșorată',
+    P5: 'cvintă perfectă',
+    m6: 'sextă mică',
+    M6: 'sextă mare',
+    m7: 'septimă mică',
+    M7: 'septimă mare',
+    P8: 'octavă perfectă',
+    semitone: 'semiton',
+    tone: 'ton',
+  },
+  /** Scale / key modes, e.g. "Do major", "La minor". */
+  modes: {
+    major: 'major',
+    minor: 'minor',
+  },
   ui: {
     progress: 'Progres',
     toastClose: 'Închide mesajul',
