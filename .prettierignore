@@ -1,0 +1,8 @@
+dist
+dev-dist
+node_modules
+coverage
+public/scores
+docs
+package-lock.json
+CLAUDE.md

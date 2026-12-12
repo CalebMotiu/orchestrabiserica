@@ -1,0 +1,114 @@
+/**
+ * All user-facing text lives here (Romanian only). Components must not hard-code
+ * Romanian strings; src/i18n/no-hardcoded-strings.test.ts enforces this.
+ */
+
+/** Narrow no-break space, used as the thousands separator ("1 240 XP"). */
+const THIN_SPACE = ' '
+
+/** Formats an integer with thin-space thousands groups, e.g. 1240 -> "1 240". */
+export function formatNumber(n: number): string {
+  const sign = n < 0 ? '-' : ''
+  const digits = String(Math.abs(Math.trunc(n)))
+  return sign + digits.replace(/\B(?=(\d{3})+(?!\d))/g, THIN_SPACE)
+}
+
+/**
+ * Romanian plural: 1 -> one, 0 and 2–19 (and x01–x19) -> few, otherwise "de" + many.
+ * Example: plural(1,'zi','zile') = "1 zi", plural(5,...) = "5 zile", plural(20,...) = "20 de zile".
+ */
+export function plural(n: number, one: string, few: string): string {
+  const abs = Math.abs(n)
+  const rest = abs % 100
+  const num = formatNumber(n)
+  if (abs === 1) return `${num} ${one}`
+  if (abs === 0 || (rest >= 1 && rest <= 19)) return `${num} ${few}`
+  return `${num} de ${few}`
+}
+
+export const ro = {
+  app: {
+    name: 'OrchestraBiserica',
+    tagline: 'Învață să cânți acasă, pas cu pas.',
+  },
+  nav: {
+    label: 'Navigare principală',
+    lessons: 'Lecții',
+    scores: 'Partituri',
+    tuner: 'Acordor',
+    settings: 'Setări',
+  },
+  common: {
+    continue: 'Continuă',
+    check: 'Verifică',
+    retry: 'Încearcă din nou',
+    close: 'Închide',
+    back: 'Înapoi',
+    start: 'Începe',
+    gotIt: 'Am înțeles',
+    comingSoon: 'în curând',
+    loading: 'Se încarcă…',
+  },
+  instruments: {
+    mandolin: 'Mandolină',
+    guitar: 'Chitară',
+    piano: 'Pian',
+    mandola: 'Mandolă',
+    bass: 'Chitară bas',
+  },
+  home: {
+    title: 'Ce vrei să înveți?',
+    subtitle: 'Alege un instrument și continuă de unde ai rămas.',
+    comingSoonHeading: 'În curând',
+    lessonsProgress: (done: number, total: number) =>
+      `${formatNumber(done)} din ${plural(total, 'lecție', 'lecții')}`,
+    starsLabel: (n: number) => plural(n, 'stea', 'stele'),
+  },
+  rewards: {
+    xp: (n: number) => `${formatNumber(n)} XP`,
+    xpGained: (n: number) => `+${formatNumber(n)} XP`,
+    streakDays: (n: number) => plural(n, 'zi', 'zile'),
+    streakLabel: (n: number) => `Seria: ${plural(n, 'zi', 'zile')} la rând`,
+    starsOf: (n: number) => `${n} din 3 stele`,
+  },
+  pages: {
+    lessonMap: 'Harta lecțiilor',
+    lesson: 'Lecție',
+    scores: 'Partituri',
+    score: 'Partitură',
+    projection: 'Mod proiecție',
+    tuner: 'Acordor',
+    settings: 'Setări',
+    badges: 'Insigne',
+    placeholder: 'Ecranul acesta se construiește în curând.',
+  },
+  notFound: {
+    title: 'Pagina nu există',
+    body: 'Se pare că te-ai rătăcit. Hai înapoi la lecții.',
+    home: 'Mergi la început',
+  },
+  error: {
+    title: 'Ceva n-a mers bine',
+    body: 'Reîncarcă pagina. Progresul tău e salvat pe acest dispozitiv.',
+    reload: 'Reîncarcă',
+  },
+  pwa: {
+    updateAvailable: 'Actualizare disponibilă — reîncarcă',
+    reload: 'Reîncarcă',
+    offlineReady: 'Aplicația merge acum și fără internet.',
+  },
+  mascot: {
+    name: 'Figaro',
+    neutral: 'Figaro',
+    happy: 'Figaro e fericit',
+    encouraging: 'Figaro te încurajează',
+    celebrating: 'Figaro sărbătorește',
+  },
+  ui: {
+    progress: 'Progres',
+    toastClose: 'Închide mesajul',
+  },
+} as const
+
+export type Strings = typeof ro
+export type InstrumentId = keyof Strings['instruments']

@@ -1,0 +1,38 @@
+import type { RouteObject } from 'react-router'
+import { Layout } from './Layout'
+import { Root } from './Root'
+import { RouteError } from './RouteError'
+import { RouteLoading } from './RouteLoading'
+
+/**
+ * All routes. Each page is code-split via `lazy` (its module exports `Component`).
+ * Lesson and projection screens are full-screen, without the top bar and bottom nav.
+ */
+export const routes: RouteObject[] = [
+  {
+    element: <Root />,
+    errorElement: <RouteError />,
+    hydrateFallbackElement: <RouteLoading />,
+    children: [
+      {
+        element: <Layout />,
+        children: [
+          { index: true, lazy: () => import('./routes/Home') },
+          { path: 'instrument/:id', lazy: () => import('./routes/LessonMap') },
+          { path: 'scores', lazy: () => import('./routes/Scores') },
+          { path: 'scores/:id', lazy: () => import('./routes/Score') },
+          { path: 'tuner', lazy: () => import('./routes/Tuner') },
+          { path: 'settings', lazy: () => import('./routes/Settings') },
+          { path: 'badges', lazy: () => import('./routes/Badges') },
+        ],
+      },
+      { path: 'lesson/:instrument/:lessonId', lazy: () => import('./routes/Lesson') },
+      { path: 'projection/:id', lazy: () => import('./routes/Projection') },
+      // The component gallery exists only in development builds (tree-shaken in production).
+      ...(import.meta.env.DEV
+        ? [{ path: 'dev/ui', lazy: () => import('./routes/dev/UiGallery') }]
+        : []),
+      { path: '*', lazy: () => import('./routes/NotFound') },
+    ],
+  },
+]
