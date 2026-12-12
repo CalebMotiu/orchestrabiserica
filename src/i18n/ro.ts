@@ -149,6 +149,15 @@ export const ro = {
     major: 'major',
     minor: 'minor',
   },
+  /** Chord quality names, e.g. "Sol cu septimă" (used by src/core/chords.ts). */
+  chordQualities: {
+    maj: 'major',
+    min: 'minor',
+    '7': 'cu septimă',
+    maj7: 'cu septimă mare',
+    m7: 'minor cu septimă',
+    dim: 'micșorat',
+  },
   ui: {
     progress: 'Progres',
     toastClose: 'Închide mesajul',
