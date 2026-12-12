@@ -114,6 +114,17 @@ export const ro = {
     A: 'La',
     B: 'Si',
   },
+  /** Note value names, keyed by duration code (used by src/core/rhythm.ts). */
+  durations: {
+    w: 'întreagă',
+    h: 'doime',
+    q: 'pătrime',
+    '8': 'optime',
+    '16': 'șaisprezecime',
+    dotted: 'cu punct',
+    doubleDotted: 'cu două puncte',
+    rest: (name: string) => `pauză de ${name}`,
+  },
   ui: {
     progress: 'Progres',
     toastClose: 'Închide mesajul',
