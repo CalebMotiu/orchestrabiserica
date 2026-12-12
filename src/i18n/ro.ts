@@ -104,6 +104,16 @@ export const ro = {
     encouraging: 'Figaro te încurajează',
     celebrating: 'Figaro sărbătorește',
   },
+  /** Solfège note names, keyed by letter step (used by src/core/pitch.ts). */
+  notes: {
+    C: 'Do',
+    D: 'Re',
+    E: 'Mi',
+    F: 'Fa',
+    G: 'Sol',
+    A: 'La',
+    B: 'Si',
+  },
   ui: {
     progress: 'Progres',
     toastClose: 'Închide mesajul',
