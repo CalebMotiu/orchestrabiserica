@@ -79,4 +79,13 @@ describe('routing', () => {
     renderRoute('/dev/ui')
     expect(await screen.findByText('/dev/ui — design system v1')).toBeInTheDocument()
   })
+
+  it('serves the /dev/instruments demo with mandolin and guitar fretboards', async () => {
+    renderRoute('/dev/instruments')
+    expect(await screen.findByText('E4-01 — Fretboard component demo')).toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: /^Grif de mandolină/ }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('img', { name: /^Grif de chitară/ }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('img', { name: /^Acordul / }).length).toBeGreaterThan(17)
+    expect(screen.getAllByRole('group', { name: /^Grif de/ })).toHaveLength(2)
+  })
 })

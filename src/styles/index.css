@@ -80,6 +80,34 @@
 @utility animate-fade-in {
   animation: ob-fade-in 200ms ease-out both;
 }
+@keyframes ob-beat-pulse {
+  0% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@utility animate-beat-pulse {
+  animation: ob-beat-pulse 180ms ease-out both;
+}
+@keyframes ob-count-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.2;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@utility animate-count-pop {
+  animation: ob-count-pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -121,4 +149,14 @@
   outline: 4px solid #e8edff;
   outline-offset: 2px;
   border-radius: 999px;
+}
+
+/* Staff (E4-03): the current note in the instrument colour. VexFlow draws noteheads
+   and flags as text glyphs and stems/ledger lines as paths. */
+.ob-staff-hl text {
+  fill: var(--ob-hl);
+}
+.ob-staff-hl path {
+  fill: var(--ob-hl);
+  stroke: var(--ob-hl);
 }

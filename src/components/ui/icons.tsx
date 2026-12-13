@@ -98,3 +98,23 @@ export const PianoIcon = (p: IconProps) => (
     <path d="M6.5 5v7h3V5M14.5 5v7h3V5" fill="currentColor" />
   </svg>
 )
+
+export const MetronomeIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M9 3h6l4 18H5L9 3Z" />
+    <path d="M7 15h10" />
+    <path d="M12 15l5-9" />
+  </svg>
+)
+
+export const MinusIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M5 12h14" />
+  </svg>
+)
+
+export const PlusIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+)

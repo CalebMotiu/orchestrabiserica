@@ -46,8 +46,9 @@ export default defineConfig({
           ],
         },
         workbox: {
-          // App shell, fonts, icons and lesson content (bundled JS/JSON) are precached.
-          globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,json,webmanifest}'],
+          // App shell, fonts, icons, lesson content (bundled JS/JSON) and the piano
+          // samples (public/audio/piano, ~1.4 MB) are precached, so sound works offline.
+          globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,json,webmanifest,mp3}'],
           // Scores can be large; they are cached on first use instead.
           globIgnores: ['scores/**'],
           navigateFallback: '/index.html',
