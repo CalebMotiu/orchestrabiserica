@@ -9,7 +9,8 @@ import { Toggle } from '@/components/ui/Toggle'
 import { ChordDiagram, TRANSITION_MS } from '@/components/instruments/ChordDiagram'
 import { Fretboard, type FretboardMarker } from '@/components/instruments/Fretboard'
 import { Button } from '@/components/ui/Button'
-import { CHORD_SHAPES, shapeFor } from '@/core/chordShapes'
+import { CHORD_SHAPES, shapeFor, soundingPitches } from '@/core/chordShapes'
+import { playChord } from '@/audio/engine'
 import {
   firstPositionRange,
   getInstrumentConfig,
@@ -17,6 +18,7 @@ import {
 } from '@/core/instruments'
 import { format, nameLetter, nameRo, type Pitch } from '@/core/pitch'
 import { allPositions, GUITAR_DEMO, MANDOLIN_DEMO } from './fretboardDemos'
+import { AudioDemo } from './AudioDemo'
 import { StaffDemo } from './StaffDemo'
 
 /** Progression for the slide demo: common changes plus barre and base-fret shapes. */
@@ -41,6 +43,7 @@ function TapDemo({ instrument }: { instrument: FrettedInstrumentId }) {
         fretRange={firstPositionRange(getInstrumentConfig(instrument))}
         markers={markers}
         onPositionTap={(string, fret, pitch) => setTap({ string, fret, pitch })}
+        soundOnTap
       />
       <p data-testid={`tap-result-${instrument}`} className="text-body font-extrabold">
         {tap
@@ -82,6 +85,7 @@ export function Component() {
         <p className="text-small text-ink-muted">E4-01 — Fretboard component demo</p>
         <p className="text-small text-ink-muted">E4-02 — Tapping and chord diagrams</p>
         <p className="text-small text-ink-muted">E4-03 — Staff (VexFlow)</p>
+        <p className="text-small text-ink-muted">E4-04 — Audio engine (Tone.js)</p>
       </header>
 
       <Card className="flex flex-col gap-1 p-4">
@@ -164,7 +168,7 @@ export function Component() {
 
         <Section
           title="Tap — mandolin, first position [0, 6]"
-          note="Every target is at least 40 × 40 px. Press shows a halo; the tapped note becomes the target."
+          note="Every target is at least 40 × 40 px. Press shows a halo; the tapped note becomes the target and plays (E4-04)."
         >
           <TapDemo instrument="mandolin" />
         </Section>
@@ -181,7 +185,15 @@ export function Component() {
           <div className="flex items-center gap-4">
             {current && <ChordDiagram shape={current} animate={animate} width={180} />}
             <div className="flex flex-col gap-2">
-              <Button onClick={() => setChordIndex((i) => i + 1)}>Next chord</Button>
+              <Button
+                onClick={() => {
+                  const next = PROGRESSION[(chordIndex + 1) % PROGRESSION.length]
+                  if (next) void playChord(soundingPitches(next))
+                  setChordIndex((i) => i + 1)
+                }}
+              >
+                Next chord (plays it)
+              </Button>
               <p className="text-small text-ink-muted">
                 {PROGRESSION.map((s) => s.symbol).join(' → ')}
               </p>
@@ -210,6 +222,8 @@ export function Component() {
             ))}
           </div>
         </Section>
+
+        <AudioDemo />
 
         <StaffDemo />
       </div>

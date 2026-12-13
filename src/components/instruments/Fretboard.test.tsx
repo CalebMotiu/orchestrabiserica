@@ -5,6 +5,12 @@ import { firstPositionRange, getInstrumentConfig, pitchAt } from '@/core/instrum
 import { format } from '@/core/pitch'
 import { Fretboard } from './Fretboard'
 
+const audio = vi.hoisted(() => ({ playNote: vi.fn(() => Promise.resolve()) }))
+vi.mock('@/audio/engine', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/audio/engine')>()),
+  playNote: audio.playNote,
+}))
+
 const svgOf = (container: HTMLElement) => container.querySelector('svg')!
 const markerText = (container: HTMLElement, string: number, fret: number) =>
   container.querySelector(`[data-marker][data-string="${string}"][data-fret="${fret}"] text`)
@@ -225,6 +231,36 @@ describe('Fretboard', () => {
       const { container } = render(<Fretboard instrument="guitar" />)
       expect(container.querySelectorAll('[data-tap-string]')).toHaveLength(0)
       expect(screen.queryByRole('button')).toBeNull()
+    })
+  })
+
+  describe('sound on tap (E4-04)', () => {
+    beforeEach(() => audio.playNote.mockClear())
+
+    const lastPitch = () =>
+      format((audio.playNote.mock.calls.at(-1) as unknown as [Parameters<typeof format>[0]])[0])
+
+    it('plays the tapped note with the default (piano) sound', async () => {
+      render(<Fretboard instrument="mandolin" fretRange={[0, 6]} soundOnTap />)
+      await userEvent.click(screen.getByRole('button', { name: 'Coarda Re, tasta 6' }))
+      expect(audio.playNote).toHaveBeenCalledTimes(1)
+      expect(lastPitch()).toBe('G#4')
+      // No voice passed: the engine's default voice (piano) is used.
+      expect(audio.playNote.mock.calls[0]).toHaveLength(2)
+    })
+
+    it('plays the sounding pitch on guitar and still reports the tap', async () => {
+      const onTap = vi.fn()
+      render(<Fretboard instrument="guitar" fretRange={[0, 5]} soundOnTap onPositionTap={onTap} />)
+      await userEvent.click(screen.getByRole('button', { name: 'Coarda La liberă' }))
+      expect(lastPitch()).toBe('A2')
+      expect(onTap).toHaveBeenCalledTimes(1)
+    })
+
+    it('stays silent without soundOnTap', async () => {
+      render(<Fretboard instrument="guitar" fretRange={[0, 5]} onPositionTap={() => {}} />)
+      await userEvent.click(screen.getByRole('button', { name: 'Coarda La liberă' }))
+      expect(audio.playNote).not.toHaveBeenCalled()
     })
   })
 })

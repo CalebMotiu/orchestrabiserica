@@ -2,7 +2,9 @@
  * Development-only Staff demo (E4-03), shown on /dev/instruments.
  * Labels are developer-facing English.
  */
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { playNote, playSequence, type PlaybackHandle } from '@/audio/engine'
+import { Button } from '@/components/ui/Button'
 import { Staff, type StaffProps } from '@/components/notation/Staff'
 import { Card } from '@/components/ui/Card'
 import { Toggle } from '@/components/ui/Toggle'
@@ -43,16 +45,18 @@ function Timed(props: StaffProps) {
 
 export function StaffDemo() {
   const [labels, setLabels] = useState(true)
-  const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0)
   const [tapped, setTapped] = useState('Tap a note…')
-  const melodyLength = MELODY_WITH_CHORDS.events.length
+  const playback = useRef<PlaybackHandle | null>(null)
 
-  useEffect(() => {
-    if (!playing) return
-    const id = setInterval(() => setCurrent((i) => (i + 1) % melodyLength), 500)
-    return () => clearInterval(id)
-  }, [playing, melodyLength])
+  // Stop the melody when leaving the page.
+  useEffect(() => () => playback.current?.stop(), [])
+
+  const play = () => {
+    playback.current?.stop()
+    const handle = playSequence(MELODY_WITH_CHORDS.events, 100, { onEvent: setCurrent })
+    playback.current = handle
+  }
 
   return (
     <>
@@ -70,18 +74,20 @@ export function StaffDemo() {
 
       <Block
         title="Staff — melody with chord symbols and strum arrows (guitar)"
-        note="The E1-07 example. Data is sounding pitch (G3…); guitar is written an octave higher, so the staff shows G4. Current note in the guitar colour on its soft tint."
+        note="The E1-07 example. Data is sounding pitch (G3…); guitar is written an octave higher, so the staff shows G4. Play: the highlight follows the sound. Tap a note to hear it."
       >
-        <Toggle
-          label="Play (moves the current note every 500 ms)"
-          checked={playing}
-          onChange={setPlaying}
-        />
+        <div className="flex gap-2">
+          <Button onClick={play}>Play at 100 BPM</Button>
+          <Button variant="danger" onClick={() => playback.current?.stop()}>
+            Stop
+          </Button>
+        </div>
         <Timed
           {...MELODY_WITH_CHORDS}
           highlightIndex={current}
           onNoteTap={(i, e) => {
             setCurrent(i)
+            if (e.kind === 'note') e.pitches.forEach((p) => void playNote(p, 1))
             setTapped(
               `#${i}: ${e.kind === 'rest' ? 'rest' : e.pitches.map(format).join('+')} (sounding), ${durationNameRo(e.duration, e.kind === 'rest')}`,
             )

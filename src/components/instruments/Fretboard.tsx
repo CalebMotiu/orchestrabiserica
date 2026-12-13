@@ -9,6 +9,7 @@
 import { getInstrumentConfig, pitchAt, stringNameRo } from '@/core/instruments'
 import type { FrettedInstrumentId, InstrumentConfig } from '@/core/instruments'
 import { useEffect, useRef, useState } from 'react'
+import { playNote } from '@/audio/engine'
 import { nameRo, type Pitch } from '@/core/pitch'
 import { ro } from '@/i18n/ro'
 import { cn } from '@/lib/cn'
@@ -61,10 +62,15 @@ export interface FretboardProps {
    * Receives the sounding pitch from pitchAt. Sound on tap is the caller's job (E4-04).
    */
   onPositionTap?: (string: number, fret: number, pitch: Pitch) => void
+  /** Plays the tapped note with the app's sound (warm piano by default, E4-04). Makes the board tappable. */
+  soundOnTap?: boolean
   /** Fixed width in px; measured from the container when omitted. */
   width?: number
   className?: string
 }
+
+/** How long a tapped note rings. */
+const TAP_NOTE_SECONDS = 1.2
 
 /** Width used before the container is measured (and in tests): a 360 px phone minus padding. */
 const DEFAULT_WIDTH = 328
@@ -87,12 +93,13 @@ function FretboardSvg({
   showFretNumbers = true,
   openMuted = [],
   onPositionTap,
+  soundOnTap = false,
   width,
 }: Omit<FretboardProps, 'width' | 'className'> & { width: number }) {
   const [pressed, setPressed] = useState<{ string: number; fret: number } | null>(null)
   const releaseTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(releaseTimer.current), [])
-  const interactive = onPositionTap !== undefined
+  const interactive = onPositionTap !== undefined || soundOnTap
   const instrument =
     typeof instrumentProp === 'string' ? getInstrumentConfig(instrumentProp) : instrumentProp
   const layout = computeFretboardLayout({
@@ -282,7 +289,11 @@ function FretboardSvg({
                 onPointerUp={release}
                 onPointerLeave={release}
                 onPointerCancel={release}
-                onClick={() => onPositionTap(s, fret, pitchAt(s, fret, instrument))}
+                onClick={() => {
+                  const pitch = pitchAt(s, fret, instrument)
+                  if (soundOnTap) void playNote(pitch, TAP_NOTE_SECONDS)
+                  onPositionTap?.(s, fret, pitch)
+                }}
               />
             )
           }),
