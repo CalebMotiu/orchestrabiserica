@@ -1,4 +1,5 @@
 import { getInstrumentConfig } from '@/core/instruments'
+import { format } from '@/core/pitch'
 import {
   computeFretboardLayout,
   inlayFrets,
@@ -45,11 +46,12 @@ describe('computeFretboardLayout', () => {
     expect(l.width).toBeGreaterThan(328)
   })
 
-  it('puts the highest string on top and the lowest at the bottom', () => {
+  it('puts the lowest string on top and the highest at the bottom', () => {
     const l = layout(guitar)
     expect(l.stringY).toHaveLength(6)
-    expect(l.stringY[5]).toBeLessThan(l.stringY[0]!)
-    expect([...l.stringY].sort((a, b) => b - a)).toEqual(l.stringY)
+    // Lowest string (low Mi) on top, high Mi at the bottom.
+    expect(l.stringY[0]).toBeLessThan(l.stringY[5]!)
+    expect([...l.stringY].sort((a, b) => a - b)).toEqual(l.stringY)
   })
 
   it('places fret 0 in the open column and fret n in the middle of its cell', () => {
@@ -151,4 +153,24 @@ describe('helpers', () => {
     expect(stringThickness(5, guitar)).toBe(1)
     expect(stringThickness(0, mandolin)).toBeGreaterThan(stringThickness(3, mandolin))
   })
+})
+
+describe('string order (top to bottom)', () => {
+  const order = (id: 'mandolin' | 'guitar') => {
+    const instrument = getInstrumentConfig(id)
+    const l = computeFretboardLayout({
+      instrument,
+      fretRange: [0, 5],
+      width: 360,
+      showStringNames: true,
+      showFretNumbers: true,
+    })
+    return instrument.strings
+      .map((s, i) => ({ name: format(s), y: l.stringY[i] ?? 0 }))
+      .sort((a, b) => a.y - b.y)
+      .map((s) => s.name)
+  }
+  it('mandolin: Sol, Re, La, Mi', () => expect(order('mandolin')).toEqual(['G3', 'D4', 'A4', 'E5']))
+  it('guitar: Mi, La, Re, Sol, Si, Mi', () =>
+    expect(order('guitar')).toEqual(['E2', 'A2', 'D3', 'G3', 'B3', 'E4']))
 })

@@ -35,12 +35,19 @@ describe('Fretboard', () => {
     expect(g.container.querySelectorAll('[data-course-line]')).toHaveLength(6)
   })
 
-  it('shows Romanian string names from the highest string down', () => {
-    const { container } = render(<Fretboard instrument="guitar" />)
-    const names = [...container.querySelectorAll('[data-string-name]')]
+  const namesTopDown = (container: HTMLElement) =>
+    [...container.querySelectorAll('[data-string-name]')]
       .sort((a, b) => Number(a.getAttribute('y')) - Number(b.getAttribute('y')))
       .map((n) => n.textContent)
-    expect(names).toEqual(['Mi', 'Si', 'Sol', 'Re', 'La', 'Mi'])
+
+  it('shows Romanian string names from the lowest string (top) down', () => {
+    const { container } = render(<Fretboard instrument="guitar" />)
+    expect(namesTopDown(container)).toEqual(['Mi', 'La', 'Re', 'Sol', 'Si', 'Mi'])
+  })
+
+  it('shows mandolin strings Sol, Re, La, Mi from top to bottom', () => {
+    const { container } = render(<Fretboard instrument="mandolin" />)
+    expect(namesTopDown(container)).toEqual(['Sol', 'Re', 'La', 'Mi'])
   })
 
   it('hides string names on request', () => {

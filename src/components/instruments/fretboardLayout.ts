@@ -103,7 +103,8 @@ export function computeFretboardLayout(input: FretboardLayoutInput): FretboardLa
   const n = instrument.strings.length
   const boardTop = PAD_TOP
   const firstStringY = boardTop + stringGap * 0.6
-  const stringY = instrument.strings.map((_, i) => firstStringY + (n - 1 - i) * stringGap)
+  // Lowest string on top (mandolin: Sol, Re, La, Mi from top to bottom; guitar: Mi grav … Mi acut).
+  const stringY = instrument.strings.map((_, i) => firstStringY + i * stringGap)
   const boardBottom = firstStringY + (n - 1) * stringGap + stringGap * 0.6
 
   const fretLines = Array.from({ length: cells + 1 }, (_, k) => ({
@@ -122,7 +123,7 @@ export function computeFretboardLayout(input: FretboardLayoutInput): FretboardLa
       x: cellX(fret),
       ys:
         fret % 12 === 0
-          ? [(top + (stringY[n - 2] ?? top)) / 2, (bottom + (stringY[1] ?? bottom)) / 2]
+          ? [(top + (stringY[1] ?? top)) / 2, (bottom + (stringY[n - 2] ?? bottom)) / 2]
           : [centre],
     }))
 
