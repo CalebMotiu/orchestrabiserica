@@ -1,5 +1,6 @@
 import { format, fromMidi, parse, toMidi } from './pitch'
 import {
+  firstPositionRange,
   INSTRUMENT_CONFIGS,
   isPlayable,
   pitchAt,
@@ -10,6 +11,7 @@ import {
   stringNameRo,
   stringNumber,
   writtenToSounding,
+  type InstrumentConfig,
 } from './instruments'
 
 const { mandolin, guitar, mandola, bass } = INSTRUMENT_CONFIGS
@@ -207,4 +209,41 @@ describe('range', () => {
     expect(format(r.lowest)).toBe(low)
     expect(format(r.highest)).toBe(high)
   })
+})
+
+describe('first position', () => {
+  const chromaticRun = (config: InstrumentConfig) => {
+    const [from, to] = firstPositionRange(config)
+    const midis = config.strings.flatMap((_, s) =>
+      Array.from({ length: to - from + 1 }, (_, f) => toMidi(pitchAt(s, from + f, config))),
+    )
+    return [...new Set(midis)].sort((a, b) => a - b)
+  }
+
+  it('is frets 0–6 on mandolin and 0–5 on guitar', () => {
+    expect(firstPositionRange(INSTRUMENT_CONFIGS.mandolin)).toEqual([0, 6])
+    expect(firstPositionRange(INSTRUMENT_CONFIGS.guitar)).toEqual([0, 5])
+  })
+
+  it('includes Sol♯ on the mandolin Re string and Re♯ on the La string (fret 6)', () => {
+    const mandolin = INSTRUMENT_CONFIGS.mandolin
+    expect(format(pitchAt(1, 6, mandolin))).toBe('G#4')
+    expect(format(pitchAt(2, 6, mandolin))).toBe('D#5')
+    expect(format(pitchAt(0, 6, mandolin))).toBe('C#4')
+  })
+
+  it.each(Object.values(INSTRUMENT_CONFIGS))(
+    'covers every semitone without gaps from the lowest open string ($id)',
+    (config) => {
+      const run = chromaticRun(config)
+      const first = run[0] ?? 0
+      expect(run).toEqual(run.map((_, i) => first + i))
+      // Every string reaches the fret just below the next string's open note.
+      config.strings.slice(1).forEach((open, i) => {
+        const below = config.strings[i]
+        if (below)
+          expect(config.firstPositionFrets).toBeGreaterThanOrEqual(toMidi(open) - toMidi(below) - 1)
+      })
+    },
+  )
 })

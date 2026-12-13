@@ -85,5 +85,7 @@ describe('routing', () => {
     expect(await screen.findByText('E4-01 — Fretboard component demo')).toBeInTheDocument()
     expect(screen.getAllByRole('img', { name: /^Grif de mandolină/ }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('img', { name: /^Grif de chitară/ }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('img', { name: /^Acordul / }).length).toBeGreaterThan(17)
+    expect(screen.getAllByRole('group', { name: /^Grif de/ })).toHaveLength(2)
   })
 })

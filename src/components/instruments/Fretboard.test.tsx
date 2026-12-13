@@ -1,6 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { GUITAR_DEMO, MANDOLIN_DEMO } from '@/app/routes/dev/fretboardDemos'
-import { getInstrumentConfig } from '@/core/instruments'
+import { firstPositionRange, getInstrumentConfig, pitchAt } from '@/core/instruments'
+import { format } from '@/core/pitch'
 import { Fretboard } from './Fretboard'
 
 const svgOf = (container: HTMLElement) => container.querySelector('svg')!
@@ -129,5 +131,100 @@ describe('Fretboard', () => {
   ] as const)('matches the %s snapshot', (_, demo) => {
     const { container } = render(<Fretboard {...demo} width={328} />)
     expect(container.firstChild).toMatchSnapshot()
+  })
+
+  describe('tapping (E4-02)', () => {
+    it('reports string, fret and the sounding pitch', async () => {
+      const onTap = vi.fn()
+      render(<Fretboard instrument="guitar" fretRange={[0, 5]} onPositionTap={onTap} />)
+      expect(
+        screen.getByRole('group', { name: 'Grif de chitară, tastele 0–5' }),
+      ).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Coarda Sol, tasta 2' }))
+      expect(onTap).toHaveBeenCalledTimes(1)
+      const [string, fret, pitch] = onTap.mock.calls[0]!
+      expect([string, fret, format(pitch)]).toEqual([3, 2, 'A3'])
+    })
+
+    it('reports open strings from the column left of the nut', async () => {
+      const onTap = vi.fn()
+      render(<Fretboard instrument="mandolin" fretRange={[0, 5]} onPositionTap={onTap} />)
+      await userEvent.click(screen.getByRole('button', { name: 'Coarda Re liberă' }))
+      expect(format(onTap.mock.calls[0]![2])).toBe('D4')
+    })
+
+    it.each(['mandolin', 'guitar'] as const)(
+      'returns pitchAt for every position on the %s',
+      (id) => {
+        const onTap = vi.fn()
+        const inst = getInstrumentConfig(id)
+        const { container } = render(
+          <Fretboard instrument={id} fretRange={[0, 12]} onPositionTap={onTap} />,
+        )
+        const targets = container.querySelectorAll('[data-tap-string]')
+        expect(targets).toHaveLength(inst.strings.length * 13)
+        targets.forEach((t) => fireEvent.click(t))
+        for (const [string, fret, pitch] of onTap.mock.calls) {
+          expect(pitch).toEqual(pitchAt(string, fret, inst))
+        }
+      },
+    )
+
+    it.each([[[0, 5]], [[0, 12]], [[5, 9]]] as const)(
+      'gives every target at least 40 × 40 px at 360 px (%j)',
+      (range) => {
+        const { container } = render(
+          <Fretboard instrument="guitar" fretRange={range} onPositionTap={() => {}} width={328} />,
+        )
+        for (const t of container.querySelectorAll('[data-tap-string]')) {
+          expect(Number(t.getAttribute('width'))).toBeGreaterThanOrEqual(40)
+          expect(Number(t.getAttribute('height'))).toBeGreaterThanOrEqual(40)
+        }
+      },
+    )
+
+    it.each(['mandolin', 'guitar'] as const)(
+      'keeps first position on one phone screen with 40 px targets (%s)',
+      (id) => {
+        const config = getInstrumentConfig(id)
+        const { container } = render(
+          <Fretboard
+            instrument={config}
+            fretRange={firstPositionRange(config)}
+            onPositionTap={() => {}}
+            width={328}
+          />,
+        )
+        expect(Number(svgOf(container).getAttribute('width'))).toBeLessThanOrEqual(328)
+        const targets = container.querySelectorAll('[data-tap-string]')
+        expect(targets).toHaveLength(config.strings.length * (config.firstPositionFrets + 1))
+        for (const t of targets) expect(Number(t.getAttribute('width'))).toBeGreaterThanOrEqual(40)
+      },
+    )
+
+    it('shows press feedback while the finger is down and briefly after', () => {
+      vi.useFakeTimers()
+      try {
+        const { container } = render(
+          <Fretboard instrument="guitar" fretRange={[0, 5]} onPositionTap={() => {}} />,
+        )
+        const target = screen.getByRole('button', { name: 'Coarda Si, tasta 1' })
+        fireEvent.pointerDown(target)
+        const halo = container.querySelector('[data-pressed]')
+        expect(halo).not.toBeNull()
+        fireEvent.pointerUp(target)
+        expect(container.querySelector('[data-pressed]')).not.toBeNull()
+        act(() => vi.advanceTimersByTime(150))
+        expect(container.querySelector('[data-pressed]')).toBeNull()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('has no tap targets when not interactive', () => {
+      const { container } = render(<Fretboard instrument="guitar" />)
+      expect(container.querySelectorAll('[data-tap-string]')).toHaveLength(0)
+      expect(screen.queryByRole('button')).toBeNull()
+    })
   })
 })

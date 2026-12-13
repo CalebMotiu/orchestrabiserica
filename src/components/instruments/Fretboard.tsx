@@ -8,7 +8,8 @@
  */
 import { getInstrumentConfig, pitchAt, stringNameRo } from '@/core/instruments'
 import type { FrettedInstrumentId, InstrumentConfig } from '@/core/instruments'
-import { nameRo } from '@/core/pitch'
+import { useEffect, useRef, useState } from 'react'
+import { nameRo, type Pitch } from '@/core/pitch'
 import { ro } from '@/i18n/ro'
 import { cn } from '@/lib/cn'
 import { useElementWidth } from '@/lib/useElementWidth'
@@ -43,7 +44,7 @@ export type OpenMuted = 'open' | 'muted' | null | undefined
 
 export interface FretboardProps {
   instrument: InstrumentConfig | FrettedInstrumentId
-  /** Inclusive fret range: [0, 5] first position … [0, 12]. Default [0, 12]. */
+  /** Inclusive fret range, e.g. firstPositionRange(config) ([0, 6] mandolin) … [0, 12]. Default [0, 12]. */
   fretRange?: readonly [number, number]
   markers?: readonly FretboardMarker[]
   /** Romanian string names on the left (Mi, Si, Sol…). Default true. */
@@ -55,6 +56,11 @@ export interface FretboardProps {
   openMuted?: readonly OpenMuted[]
   /** Only horizontal for now; vertical arrives with chord diagrams (E4-02). */
   orientation?: 'horizontal'
+  /**
+   * Makes every position tappable (min 40 × 40 px targets, press feedback).
+   * Receives the sounding pitch from pitchAt. Sound on tap is the caller's job (E4-04).
+   */
+  onPositionTap?: (string: number, fret: number, pitch: Pitch) => void
   /** Fixed width in px; measured from the container when omitted. */
   width?: number
   className?: string
@@ -80,8 +86,13 @@ function FretboardSvg({
   showNoteNames = false,
   showFretNumbers = true,
   openMuted = [],
+  onPositionTap,
   width,
 }: Omit<FretboardProps, 'width' | 'className'> & { width: number }) {
+  const [pressed, setPressed] = useState<{ string: number; fret: number } | null>(null)
+  const releaseTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(releaseTimer.current), [])
+  const interactive = onPositionTap !== undefined
   const instrument =
     typeof instrumentProp === 'string' ? getInstrumentConfig(instrumentProp) : instrumentProp
   const layout = computeFretboardLayout({
@@ -90,13 +101,14 @@ function FretboardSvg({
     width,
     showStringNames,
     showFretNumbers,
+    interactive,
   })
   const { stringY, boardLeft, boardRight, boardTop, boardBottom } = layout
   const accent = ACCENT[instrument.id].text
 
   return (
     <svg
-      role="img"
+      role={interactive ? 'group' : 'img'}
       aria-label={ro.fretboard.label(instrument.nameRo, layout.fromFret, layout.toFret)}
       width={layout.width}
       height={layout.height}
@@ -225,8 +237,67 @@ function FretboardSvg({
           />
         )
       })}
+
+      {pressed && stringY[pressed.string] !== undefined && (
+        <circle
+          data-pressed
+          cx={noteX(layout, pressed.fret)}
+          cy={stringY[pressed.string]}
+          r={layout.dotRadius * 1.3}
+          fill="currentColor"
+          opacity={0.25}
+          className={cn(accent, 'pointer-events-none')}
+        />
+      )}
+
+      {interactive &&
+        instrument.strings.map((_, s) =>
+          tappableFrets(layout).map((fret) => {
+            const x = noteX(layout, fret)
+            const y = stringY[s]
+            if (x === undefined || y === undefined) return null
+            const w = fret === 0 ? 2 * (layout.boardLeft - layout.openX) : layout.fretW
+            const release = () => {
+              clearTimeout(releaseTimer.current)
+              // Keep the feedback visible briefly so quick taps still show it.
+              releaseTimer.current = setTimeout(() => setPressed(null), 120)
+            }
+            return (
+              <rect
+                key={`${s}-${fret}`}
+                role="button"
+                aria-label={ro.fretboard.position(stringNameRo(s, instrument), fret)}
+                data-tap-string={s}
+                data-tap-fret={fret}
+                x={x - w / 2}
+                y={y - layout.stringGap / 2}
+                width={w}
+                height={layout.stringGap}
+                fill="transparent"
+                className="cursor-pointer outline-none"
+                onPointerDown={() => {
+                  clearTimeout(releaseTimer.current)
+                  setPressed({ string: s, fret })
+                }}
+                onPointerUp={release}
+                onPointerLeave={release}
+                onPointerCancel={release}
+                onClick={() => onPositionTap(s, fret, pitchAt(s, fret, instrument))}
+              />
+            )
+          }),
+        )}
     </svg>
   )
+}
+
+/** Frets with a tap target: the drawn cells, plus 0 when the nut (open column) is shown. */
+function tappableFrets(layout: FretboardLayout): number[] {
+  const cells = Array.from(
+    { length: layout.toFret - layout.firstCell + 1 },
+    (_, i) => layout.firstCell + i,
+  )
+  return layout.showNut ? [0, ...cells] : cells
 }
 
 function StringLines({

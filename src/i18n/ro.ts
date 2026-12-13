@@ -161,6 +161,13 @@ export const ro = {
   fretboard: {
     label: (instrument: string, from: number, to: number) =>
       `Grif de ${instrument.toLowerCase()}, tastele ${from}–${to}`,
+    /** Accessible name of one tappable position. */
+    position: (string: string, fret: number) =>
+      fret === 0 ? `Coarda ${string} liberă` : `Coarda ${string}, tasta ${fret}`,
+  },
+  chordDiagram: {
+    label: (symbol: string, baseFret: number) =>
+      baseFret > 1 ? `Acordul ${symbol}, de la tasta ${baseFret}` : `Acordul ${symbol}`,
   },
   ui: {
     progress: 'Progres',

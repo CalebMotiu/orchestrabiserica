@@ -4,6 +4,7 @@ import {
   inlayFrets,
   isWound,
   MIN_FRET_W,
+  MIN_TAP,
   normaliseFretRange,
   noteX,
   stringThickness,
@@ -80,6 +81,22 @@ describe('computeFretboardLayout', () => {
     expect(l.inlays.map((i) => i.fret)).toEqual([3, 5, 7, 9, 12])
     expect(l.inlays.find((i) => i.fret === 12)!.ys).toHaveLength(2)
     expect(l.inlays.find((i) => i.fret === 5)!.ys).toHaveLength(1)
+  })
+})
+
+describe('interactive layout', () => {
+  it('raises fret width, string gap and open column to the touch minimum', () => {
+    const l = computeFretboardLayout({
+      instrument: guitar,
+      fretRange: [0, 12],
+      width: 328,
+      showStringNames: true,
+      showFretNumbers: true,
+      interactive: true,
+    })
+    expect(l.fretW).toBeGreaterThanOrEqual(MIN_TAP)
+    expect(l.stringGap).toBeGreaterThanOrEqual(MIN_TAP)
+    expect(2 * (l.boardLeft - l.openX)).toBeGreaterThanOrEqual(MIN_TAP)
   })
 })
 

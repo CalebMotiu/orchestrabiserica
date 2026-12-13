@@ -14,6 +14,8 @@ export const OPEN_COL = 30
 export const PAD_RIGHT = 6
 /** Below this a fret cell is too small to read; the board then scrolls inside its wrapper. */
 export const MIN_FRET_W = 21
+/** Minimum touch target (fret width, string gap, open column) when the board is tappable. */
+export const MIN_TAP = 40
 const FRET_NUMBER_ROW = 20
 const PAD_TOP = 4
 
@@ -24,6 +26,8 @@ export interface FretboardLayoutInput {
   width: number
   showStringNames: boolean
   showFretNumbers: boolean
+  /** Tappable board: every position gets at least a MIN_TAP × MIN_TAP target. */
+  interactive?: boolean
 }
 
 export interface Inlay {
@@ -78,21 +82,24 @@ export function normaliseFretRange(
 }
 
 export function computeFretboardLayout(input: FretboardLayoutInput): FretboardLayout {
-  const { instrument, width, showStringNames, showFretNumbers } = input
+  const { instrument, width, showStringNames, showFretNumbers, interactive = false } = input
   const [fromFret, toFret] = normaliseFretRange(input.fretRange, instrument)
   const showNut = fromFret === 0
   const firstCell = Math.max(1, fromFret)
   const cells = toFret - firstCell + 1
 
   const nameCol = showStringNames ? NAME_COL : 0
-  const openCol = showNut ? OPEN_COL : 0
+  const openCol = showNut ? (interactive ? MIN_TAP : OPEN_COL) : 0
   const boardLeft = nameCol + openCol
-  const fretW = Math.max(MIN_FRET_W, (width - boardLeft - PAD_RIGHT) / cells)
+  const fretW = Math.max(
+    interactive ? MIN_TAP : MIN_FRET_W,
+    (width - boardLeft - PAD_RIGHT) / cells,
+  )
   const boardRight = boardLeft + cells * fretW
   const totalWidth = Math.max(width, boardRight + PAD_RIGHT)
 
   const dotRadius = clamp(fretW * 0.4, 9, 14)
-  const stringGap = clamp(dotRadius * 2.4, 24, 36)
+  const stringGap = Math.max(interactive ? MIN_TAP : 0, clamp(dotRadius * 2.4, 24, 36))
   const n = instrument.strings.length
   const boardTop = PAD_TOP
   const firstStringY = boardTop + stringGap * 0.6

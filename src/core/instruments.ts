@@ -22,6 +22,13 @@ export interface InstrumentConfig {
   courses: 1 | 2
   /** Highest fret. */
   frets: number
+  /**
+   * Last fret of first position, used by lessons. It reaches up to the fret just
+   * below the next string's open note, so first position has every chromatic note
+   * with no gaps: mandolin (fifths) 6, so Sol♯ on the Re string and Re♯ on the La
+   * string are included; guitar 5.
+   */
+  firstPositionFrets: number
   /** Octaves the written note sits above the sounding note (guitar, bass: 1). */
   notationOctaveShift: number
 }
@@ -35,6 +42,7 @@ export const INSTRUMENT_CONFIGS: Record<FrettedInstrumentId, InstrumentConfig> =
     strings: strings('G3', 'D4', 'A4', 'E5'),
     courses: 2,
     frets: 17,
+    firstPositionFrets: 6,
     notationOctaveShift: 0,
   },
   guitar: {
@@ -43,6 +51,7 @@ export const INSTRUMENT_CONFIGS: Record<FrettedInstrumentId, InstrumentConfig> =
     strings: strings('E2', 'A2', 'D3', 'G3', 'B3', 'E4'),
     courses: 1,
     frets: 19,
+    firstPositionFrets: 5,
     notationOctaveShift: 1,
   },
   mandola: {
@@ -51,6 +60,7 @@ export const INSTRUMENT_CONFIGS: Record<FrettedInstrumentId, InstrumentConfig> =
     strings: strings('C3', 'G3', 'D4', 'A4'),
     courses: 2,
     frets: 17,
+    firstPositionFrets: 6,
     notationOctaveShift: 0,
   },
   bass: {
@@ -59,12 +69,18 @@ export const INSTRUMENT_CONFIGS: Record<FrettedInstrumentId, InstrumentConfig> =
     strings: strings('E1', 'A1', 'D2', 'G2'),
     courses: 1,
     frets: 20,
+    firstPositionFrets: 5,
     notationOctaveShift: 1,
   },
 }
 
 export function getInstrumentConfig(id: FrettedInstrumentId): InstrumentConfig {
   return INSTRUMENT_CONFIGS[id]
+}
+
+/** Fret range lessons show for first position: [0, 6] on mandolin, [0, 5] on guitar. */
+export function firstPositionRange(instrument: InstrumentConfig): [number, number] {
+  return [0, instrument.firstPositionFrets]
 }
 
 /** A place on the fretboard. `string` is the index in config.strings (0 = lowest). */
