@@ -158,6 +158,10 @@ export const ro = {
     m7: 'minor cu septimă',
     dim: 'micșorat',
   },
+  fretboard: {
+    label: (instrument: string, from: number, to: number) =>
+      `Grif de ${instrument.toLowerCase()}, tastele ${from}–${to}`,
+  },
   ui: {
     progress: 'Progres',
     toastClose: 'Închide mesajul',

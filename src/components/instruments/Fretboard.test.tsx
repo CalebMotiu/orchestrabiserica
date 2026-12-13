@@ -1,0 +1,133 @@
+import { render, screen } from '@testing-library/react'
+import { GUITAR_DEMO, MANDOLIN_DEMO } from '@/app/routes/dev/fretboardDemos'
+import { getInstrumentConfig } from '@/core/instruments'
+import { Fretboard } from './Fretboard'
+
+const svgOf = (container: HTMLElement) => container.querySelector('svg')!
+const markerText = (container: HTMLElement, string: number, fret: number) =>
+  container.querySelector(`[data-marker][data-string="${string}"][data-fret="${fret}"] text`)
+    ?.textContent
+
+describe('Fretboard', () => {
+  it('is labelled in Romanian with the instrument and fret range', () => {
+    render(<Fretboard instrument="mandolin" fretRange={[0, 5]} />)
+    expect(screen.getByRole('img', { name: 'Grif de mandolină, tastele 0–5' })).toBeInTheDocument()
+  })
+
+  it('accepts a config object as well as an id', () => {
+    render(<Fretboard instrument={getInstrumentConfig('guitar')} />)
+    expect(screen.getByRole('img', { name: 'Grif de chitară, tastele 0–12' })).toBeInTheDocument()
+  })
+
+  it('draws mandolin courses as paired lines and guitar strings as single lines', () => {
+    const m = render(<Fretboard instrument="mandolin" />)
+    expect(m.container.querySelectorAll('[data-course-line]')).toHaveLength(8)
+    m.unmount()
+    const g = render(<Fretboard instrument="guitar" />)
+    expect(g.container.querySelectorAll('[data-course-line]')).toHaveLength(6)
+  })
+
+  it('shows Romanian string names from the highest string down', () => {
+    const { container } = render(<Fretboard instrument="guitar" />)
+    const names = [...container.querySelectorAll('[data-string-name]')]
+      .sort((a, b) => Number(a.getAttribute('y')) - Number(b.getAttribute('y')))
+      .map((n) => n.textContent)
+    expect(names).toEqual(['Mi', 'Si', 'Sol', 'Re', 'La', 'Mi'])
+  })
+
+  it('hides string names on request', () => {
+    const { container } = render(<Fretboard instrument="guitar" showStringNames={false} />)
+    expect(container.querySelectorAll('[data-string-name]')).toHaveLength(0)
+  })
+
+  it('numbers the frets in range', () => {
+    const { container } = render(<Fretboard instrument="guitar" fretRange={[0, 5]} />)
+    expect([...container.querySelectorAll('[data-fret-number]')].map((n) => n.textContent)).toEqual(
+      ['1', '2', '3', '4', '5'],
+    )
+  })
+
+  it('renders markers in every state', () => {
+    const { container } = render(<Fretboard {...MANDOLIN_DEMO} />)
+    const states = [...container.querySelectorAll('[data-marker]')].map((m) =>
+      m.getAttribute('data-state'),
+    )
+    expect(new Set(states)).toEqual(new Set(['neutral', 'target', 'next', 'correct', 'wrong']))
+    expect(container.querySelectorAll('[data-halo]')).toHaveLength(1)
+    const wrong = container.querySelector('[data-state="wrong"]')!
+    expect(wrong).toHaveClass('text-error')
+    expect(wrong.querySelector('text')).toBeNull()
+    expect(container.querySelector('[data-state="correct"]')).toHaveClass('text-success')
+    expect(container.querySelector('[data-state="neutral"]')).toHaveClass('text-mandolin')
+  })
+
+  it('shows finger numbers, or note names when showNoteNames is on; labels always win', () => {
+    const markers = [
+      { string: 3, fret: 2, finger: 2, state: 'neutral' as const },
+      { string: 4, fret: 1, finger: 1, label: 'X1', state: 'neutral' as const },
+    ]
+    const a = render(<Fretboard instrument="guitar" markers={markers} />)
+    expect(markerText(a.container, 3, 2)).toBe('2')
+    expect(markerText(a.container, 4, 1)).toBe('X1')
+    a.unmount()
+    const b = render(<Fretboard instrument="guitar" markers={markers} showNoteNames />)
+    expect(markerText(b.container, 3, 2)).toBe('La') // guitar Sol string, fret 2
+    expect(markerText(b.container, 4, 1)).toBe('X1')
+  })
+
+  it('names sharps with Romanian solfège', () => {
+    const { container } = render(
+      <Fretboard
+        instrument="mandolin"
+        showNoteNames
+        markers={[{ string: 3, fret: 2, state: 'neutral' }]}
+      />,
+    )
+    expect(markerText(container, 3, 2)).toBe('Fa♯')
+  })
+
+  it('skips markers outside the drawn range or on missing strings', () => {
+    const { container } = render(
+      <Fretboard
+        instrument="guitar"
+        fretRange={[5, 9]}
+        markers={[
+          { string: 0, fret: 0, state: 'neutral' },
+          { string: 0, fret: 3, state: 'neutral' },
+          { string: 0, fret: 12, state: 'neutral' },
+          { string: 9, fret: 6, state: 'neutral' },
+          { string: 0, fret: 7, state: 'neutral' },
+        ]}
+      />,
+    )
+    expect(container.querySelectorAll('[data-marker]')).toHaveLength(1)
+    expect(container.querySelector('[data-nut]')).toBeNull()
+  })
+
+  it('marks open and muted strings left of the nut', () => {
+    const { container } = render(<Fretboard {...GUITAR_DEMO} />)
+    expect(container.querySelector('[data-nut]')).not.toBeNull()
+    expect(
+      [...container.querySelectorAll('[data-open]')].map((n) => n.getAttribute('data-open')),
+    ).toEqual(['1', '5'])
+    expect(
+      [...container.querySelectorAll('[data-muted]')].map((n) => n.getAttribute('data-muted')),
+    ).toEqual(['0'])
+  })
+
+  it('does not overflow a 360 px phone with 12 frets', () => {
+    for (const demo of [MANDOLIN_DEMO, GUITAR_DEMO]) {
+      const { container, unmount } = render(<Fretboard {...demo} width={328} />)
+      expect(Number(svgOf(container).getAttribute('width'))).toBeLessThanOrEqual(328)
+      unmount()
+    }
+  })
+
+  it.each([
+    ['mandolin', MANDOLIN_DEMO],
+    ['guitar', GUITAR_DEMO],
+  ] as const)('matches the %s snapshot', (_, demo) => {
+    const { container } = render(<Fretboard {...demo} width={328} />)
+    expect(container.firstChild).toMatchSnapshot()
+  })
+})

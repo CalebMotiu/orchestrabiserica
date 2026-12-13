@@ -28,9 +28,12 @@ export const routes: RouteObject[] = [
       },
       { path: 'lesson/:instrument/:lessonId', lazy: () => import('./routes/Lesson') },
       { path: 'projection/:id', lazy: () => import('./routes/Projection') },
-      // The component gallery exists only in development builds (tree-shaken in production).
+      // The component galleries exist only in development builds (tree-shaken in production).
       ...(import.meta.env.DEV
-        ? [{ path: 'dev/ui', lazy: () => import('./routes/dev/UiGallery') }]
+        ? [
+            { path: 'dev/ui', lazy: () => import('./routes/dev/UiGallery') },
+            { path: 'dev/instruments', lazy: () => import('./routes/dev/InstrumentsGallery') },
+          ]
         : []),
       { path: '*', lazy: () => import('./routes/NotFound') },
     ],
