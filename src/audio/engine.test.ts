@@ -14,6 +14,7 @@ const fake = vi.hoisted(() => {
     synths: [] as { id: number; options: Record<string, number>; volume: { value: number } }[],
     volumes: [] as { db: number; ramps: number[] }[],
     setContext: [] as unknown[],
+    connections: [] as [unknown, unknown][],
     /** Piano: sampler options, its notes, releases, and the effect chain built for it. */
     samplers: [] as { options: Record<string, unknown>; volume: { value: number } }[],
     pianoNotes: [] as { freq: number; seconds: number; time: number; velocity: number }[],
@@ -109,6 +110,7 @@ const fake = vi.hoisted(() => {
       Filter: effect('Filter'),
       Reverb: effect('Reverb'),
       setContext: (c: unknown) => state.setContext.push(c),
+      connect: (from: unknown, to: unknown) => state.connections.push([from, to]),
     },
   }
 })
@@ -123,6 +125,10 @@ class FakeAudioContext {
   baseLatency = 0
   destination = {}
   buffersPlayed = 0
+  sampleRate = 48000
+  /** Click sources started: buffer length and start time. */
+  sources: { length: number; at: number; to: unknown }[] = []
+  gains: { gain: { value: number } }[] = []
   options?: AudioContextOptions
   constructor(options?: AudioContextOptions) {
     this.options = options
@@ -132,11 +138,29 @@ class FakeAudioContext {
     this.state = 'running'
     return Promise.resolve()
   }
-  createBuffer() {
-    return {}
+  createBuffer(_channels: number, length: number) {
+    const data = new Float32Array(length)
+    return { length, getChannelData: () => data }
+  }
+  createGain() {
+    const g = { gain: { value: 1 } }
+    this.gains.push(g)
+    return g
   }
   createBufferSource() {
-    return { buffer: null, connect: () => {}, start: () => this.buffersPlayed++ }
+    const source = {
+      buffer: null as { length: number } | null,
+      to: undefined as unknown,
+      connect: (to: unknown) => {
+        source.to = to
+      },
+      start: (at = 0) => {
+        this.buffersPlayed++
+        if (source.buffer && source.buffer.length > 1)
+          this.sources.push({ length: source.buffer.length, at, to: source.to })
+      },
+    }
+    return source
   }
 }
 
@@ -151,6 +175,7 @@ beforeEach(async () => {
     synths: [],
     volumes: [],
     setContext: [],
+    connections: [],
     samplers: [],
     pianoNotes: [],
     pianoReleases: [],
@@ -599,5 +624,71 @@ describe('piano (default voice)', () => {
     // The note queued ahead (C4 at +0.1 s) is released right where it would start.
     expect(fake.state.pianoReleases.map((r) => r.time)).toContain(fake.state.pianoNotes[0]?.time)
     fn?.()
+  })
+})
+
+describe('metronome output (E4-05)', () => {
+  it('plays wood-block clicks through the master volume at the given time', async () => {
+    const out = await engine.getMetronomeOutput()
+    expect(out?.now()).toBe(10)
+    out?.click('accent', 10.5)
+    out?.click('normal', 11)
+    const c = ctx()
+    expect(c.sources.map((s) => s.at)).toEqual([10.5, 11])
+    expect(c.sources[0]?.length).toBe(Math.round(48000 * 0.09))
+    // One shared click bus, connected once to the master volume.
+    expect(c.gains).toHaveLength(1)
+    expect(c.gains[0]?.gain.value).toBe(engine.CLICK_LEVEL)
+    expect(c.sources.every((s) => s.to === c.gains[0])).toBe(true)
+    expect(fake.state.connections.filter(([from]) => from === c.gains[0])).toHaveLength(1)
+  })
+
+  it('never starts a click in the past', async () => {
+    const out = await engine.getMetronomeOutput()
+    out?.click('normal', 9)
+    expect(ctx().sources[0]?.at).toBe(10)
+  })
+
+  it('reports the output latency', async () => {
+    await engine.unlockAudio()
+    ctx().outputLatency = 0.12
+    expect((await engine.getMetronomeOutput())?.latency()).toBe(0.12)
+  })
+})
+
+describe('playSequence startAt (E4-05)', () => {
+  it('starts on the given downbeat', async () => {
+    let loop: (() => void) | undefined
+    const timers: SequenceTimers = {
+      setInterval: (f) => {
+        loop = f
+        return 0
+      },
+      clearInterval: () => {},
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+    }
+    engine.playSequence(seq('C4:q'), 60, { voice: 'guitar', startAt: 10.6, timers })
+    await vi.waitFor(() => expect(loop).toBeDefined())
+    for (let i = 0; i < 40 && fake.state.plucks.length === 0; i++) {
+      ctx().currentTime += 0.025
+      loop?.()
+    }
+    expect(fake.state.plucks[0]?.time).toBeCloseTo(10.6)
+  })
+
+  it('a time already past starts right away', async () => {
+    const timers: SequenceTimers = {
+      setInterval: (f) => {
+        f()
+        return 0
+      },
+      clearInterval: () => {},
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+    }
+    engine.playSequence(seq('C4:q'), 60, { voice: 'guitar', startAt: 3, timers })
+    await vi.waitFor(() => expect(fake.state.plucks).toHaveLength(1))
+    expect(fake.state.plucks[0]?.time).toBeCloseTo(10 + engine.SEQUENCE_DELAY)
   })
 })

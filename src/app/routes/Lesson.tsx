@@ -3,6 +3,7 @@ import { getInstrument } from '@/content/instruments'
 import { CloseIcon } from '@/components/ui/icons'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { ro } from '@/i18n/ro'
+import { MetronomePanel } from '@/features/metronome/MetronomePanel'
 import { PlaceholderPage } from './PlaceholderPage'
 import { Component as NotFound } from './NotFound'
 
@@ -27,6 +28,7 @@ export function Component() {
         title={`${ro.pages.lesson} ${lessonId ?? ''}`}
         subtitle={ro.instruments[instrument.id]}
       />
+      <MetronomePanel />
     </div>
   )
 }

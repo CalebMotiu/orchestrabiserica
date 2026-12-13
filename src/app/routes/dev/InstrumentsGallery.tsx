@@ -19,6 +19,7 @@ import {
 import { format, nameLetter, nameRo, type Pitch } from '@/core/pitch'
 import { allPositions, GUITAR_DEMO, MANDOLIN_DEMO } from './fretboardDemos'
 import { AudioDemo } from './AudioDemo'
+import { MetronomeDemo } from './MetronomeDemo'
 import { StaffDemo } from './StaffDemo'
 
 /** Progression for the slide demo: common changes plus barre and base-fret shapes. */
@@ -86,6 +87,7 @@ export function Component() {
         <p className="text-small text-ink-muted">E4-02 — Tapping and chord diagrams</p>
         <p className="text-small text-ink-muted">E4-03 — Staff (VexFlow)</p>
         <p className="text-small text-ink-muted">E4-04 — Audio engine (Tone.js)</p>
+        <p className="text-small text-ink-muted">E4-05 — Metronome and count-in</p>
       </header>
 
       <Card className="flex flex-col gap-1 p-4">
@@ -224,6 +226,7 @@ export function Component() {
         </Section>
 
         <AudioDemo />
+        <MetronomeDemo />
 
         <StaffDemo />
       </div>

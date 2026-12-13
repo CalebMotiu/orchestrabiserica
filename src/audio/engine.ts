@@ -19,6 +19,8 @@ import type { InstrumentId } from '@/i18n/ro'
 import { toFrequency, toMidi, type Pitch } from '@/core/pitch'
 import { dur, scheduleEvents, toSeconds, type Duration, type MusicEvent } from '@/core/rhythm'
 import { createLookaheadScheduler, type LookaheadScheduler, type Timers } from './scheduler'
+import { renderClick, type ClickKind } from './click'
+import type { MetronomeOutput } from './metronome'
 
 type ToneModule = typeof import('tone')
 type PluckSynth = InstanceType<ToneModule['PluckSynth']>
@@ -135,6 +137,8 @@ interface Engine {
   context: AudioContext
   master: Volume
   pools: Record<PluckVoiceId, { synths: PluckSynth[]; next: number }>
+  /** Metronome clicks, made on first use. */
+  clicks?: { bus: GainNode; buffers: Record<ClickKind, AudioBuffer> }
 }
 
 // ------------------------------------------------------------------ module state
@@ -434,6 +438,11 @@ export interface SequenceOptions {
   /** Spread for chord events (down strum), in ms. Default 12. */
   strumSpreadMs?: number
   /**
+   * Audio-clock time of the first event, e.g. the downbeat after a metronome
+   * count-in. Default: right away. A time already past starts right away.
+   */
+  startAt?: number
+  /**
    * Called as each event is heard, rests and tie continuations included. Uses a
    * timer (never dropped, unlike frame callbacks) delayed by the output latency,
    * so the highlight matches what the child hears, even on Bluetooth headphones.
@@ -453,6 +462,44 @@ const browserSequenceTimers: SequenceTimers = {
   clearInterval: (id) => globalThis.clearInterval(id as ReturnType<typeof setInterval>),
   setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
   clearTimeout: (id) => globalThis.clearTimeout(id as ReturnType<typeof setTimeout>),
+}
+
+/** Metronome click level against the piano. */
+export const CLICK_LEVEL = 0.7
+
+function clickOutput(engine: Engine) {
+  if (!engine.clicks) {
+    const ctx = engine.context
+    const buffer = (kind: ClickKind) => {
+      const samples = renderClick(ctx.sampleRate, kind)
+      const b = ctx.createBuffer(1, samples.length, ctx.sampleRate)
+      b.getChannelData(0).set(samples)
+      return b
+    }
+    const bus = ctx.createGain()
+    bus.gain.value = CLICK_LEVEL
+    engine.tone.connect(bus, engine.master)
+    engine.clicks = { bus, buffers: { accent: buffer('accent'), normal: buffer('normal') } }
+  }
+  return engine.clicks
+}
+
+/** The audio clock and click sound the metronome (E4-05) runs on; undefined without Web Audio. */
+export async function getMetronomeOutput(): Promise<MetronomeOutput | undefined> {
+  const engine = await loadEngine().catch(() => undefined)
+  if (!engine) return undefined
+  const ctx = engine.context
+  return {
+    now: () => ctx.currentTime,
+    latency: () => outputLatency(ctx),
+    click(kind, when) {
+      const { bus, buffers } = clickOutput(engine)
+      const source = ctx.createBufferSource()
+      source.buffer = buffers[kind]
+      source.connect(bus)
+      source.start(Math.max(when, ctx.currentTime))
+    },
+  }
 }
 
 /** Seconds between scheduling a sound and hearing it (output buffer, Bluetooth…). */
@@ -505,7 +552,8 @@ export function playSequence(
       engineRef = engine
       resolvedRef = resolved
       const latency = outputLatency(engine.context)
-      const startAt = engine.context.currentTime + SEQUENCE_DELAY
+      const earliest = engine.context.currentTime + SEQUENCE_DELAY
+      const startAt = Math.max(earliest, options.startAt ?? earliest)
       scheduler = createLookaheadScheduler({
         startAt,
         endAt: startAt + total,
