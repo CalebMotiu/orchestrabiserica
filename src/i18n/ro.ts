@@ -165,6 +165,12 @@ export const ro = {
     position: (string: string, fret: number) =>
       fret === 0 ? `Coarda ${string} liberă` : `Coarda ${string}, tasta ${fret}`,
   },
+  staff: {
+    label: (measures: number) => `Portativ, ${plural(measures, 'măsură', 'măsuri')}`,
+    /** Accessible name of one tappable note: "Do, pătrime", "Acord Sol, doime". */
+    note: (name: string, duration: string, chord?: string) =>
+      chord ? `${name}, ${duration}, acord ${chord}` : `${name}, ${duration}`,
+  },
   chordDiagram: {
     label: (symbol: string, baseFret: number) =>
       baseFret > 1 ? `Acordul ${symbol}, de la tasta ${baseFret}` : `Acordul ${symbol}`,

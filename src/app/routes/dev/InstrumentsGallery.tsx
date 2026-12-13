@@ -17,6 +17,7 @@ import {
 } from '@/core/instruments'
 import { format, nameLetter, nameRo, type Pitch } from '@/core/pitch'
 import { allPositions, GUITAR_DEMO, MANDOLIN_DEMO } from './fretboardDemos'
+import { StaffDemo } from './StaffDemo'
 
 /** Progression for the slide demo: common changes plus barre and base-fret shapes. */
 const shapes = (symbols: string[]) =>
@@ -63,7 +64,10 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 }
 
 export function Component() {
-  const [phone, setPhone] = useState(false)
+  // /dev/instruments?phone=1 opens with the 360 px frame on (handy for screenshots).
+  const [phone, setPhone] = useState(
+    () => new URLSearchParams(window.location.search).get('phone') === '1',
+  )
   const [stringNames, setStringNames] = useState(true)
   const [noteNames, setNoteNames] = useState(false)
   const [animate, setAnimate] = useState(true)
@@ -77,6 +81,7 @@ export function Component() {
         <h1 className="text-title">/dev/instruments</h1>
         <p className="text-small text-ink-muted">E4-01 — Fretboard component demo</p>
         <p className="text-small text-ink-muted">E4-02 — Tapping and chord diagrams</p>
+        <p className="text-small text-ink-muted">E4-03 — Staff (VexFlow)</p>
       </header>
 
       <Card className="flex flex-col gap-1 p-4">
@@ -205,6 +210,8 @@ export function Component() {
             ))}
           </div>
         </Section>
+
+        <StaffDemo />
       </div>
     </main>
   )

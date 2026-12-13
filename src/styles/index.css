@@ -122,3 +122,13 @@
   outline-offset: 2px;
   border-radius: 999px;
 }
+
+/* Staff (E4-03): the current note in the instrument colour. VexFlow draws noteheads
+   and flags as text glyphs and stems/ledger lines as paths. */
+.ob-staff-hl text {
+  fill: var(--ob-hl);
+}
+.ob-staff-hl path {
+  fill: var(--ob-hl);
+  stroke: var(--ob-hl);
+}
