@@ -8,7 +8,7 @@
  */
 import { getInstrumentConfig, pitchAt, stringNameRo } from '@/core/instruments'
 import type { FrettedInstrumentId, InstrumentConfig } from '@/core/instruments'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { playNote } from '@/audio/engine'
 import { nameRo, type Pitch } from '@/core/pitch'
 import { ro } from '@/i18n/ro'
@@ -20,6 +20,7 @@ import {
   isWound,
   noteX,
   stringThickness,
+  type FretboardDirection,
   type FretboardLayout,
 } from './fretboardLayout'
 
@@ -48,7 +49,7 @@ export interface FretboardProps {
   /** Inclusive fret range, e.g. firstPositionRange(config) ([0, 6] mandolin) … [0, 12]. Default [0, 12]. */
   fretRange?: readonly [number, number]
   markers?: readonly FretboardMarker[]
-  /** Romanian string names on the left (Mi, Si, Sol…). Default true. */
+  /** Romanian string names next to the nut (Mi, Si, Sol…). Default true. */
   showStringNames?: boolean
   /** Markers without a label show the note name (Do-Re-Mi) instead of the finger number. */
   showNoteNames?: boolean
@@ -64,6 +65,8 @@ export interface FretboardProps {
   onPositionTap?: (string: number, fret: number, pitch: Pitch) => void
   /** Plays the tapped note with the app's sound (warm piano by default, E4-04). Makes the board tappable. */
   soundOnTap?: boolean
+  /** 'rtl' (default): names and nut on the right, frets counting up to the left. */
+  direction?: FretboardDirection
   /** Fixed width in px; measured from the container when omitted. */
   width?: number
   className?: string
@@ -77,6 +80,12 @@ const DEFAULT_WIDTH = 328
 
 export function Fretboard({ width, ...props }: FretboardProps) {
   const [ref, measured] = useElementWidth<HTMLDivElement>(DEFAULT_WIDTH)
+  const rtl = (props.direction ?? 'rtl') === 'rtl'
+  // A board wider than the screen scrolls; right-to-left starts at the nut (right end).
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el && rtl) el.scrollLeft = el.scrollWidth
+  }, [ref, rtl, measured, width])
   return (
     <div ref={ref} className={cn('w-full overflow-x-auto', props.className)}>
       <FretboardSvg {...props} width={width ?? measured} />
@@ -94,6 +103,7 @@ function FretboardSvg({
   openMuted = [],
   onPositionTap,
   soundOnTap = false,
+  direction = 'rtl',
   width,
 }: Omit<FretboardProps, 'width' | 'className'> & { width: number }) {
   const [pressed, setPressed] = useState<{ string: number; fret: number } | null>(null)
@@ -109,6 +119,7 @@ function FretboardSvg({
     showStringNames,
     showFretNumbers,
     interactive,
+    direction,
   })
   const { stringY, boardLeft, boardRight, boardTop, boardBottom } = layout
   const accent = ACCENT[instrument.id].text
@@ -181,6 +192,7 @@ function FretboardSvg({
             data-string-name={s}
             x={layout.nameX}
             y={stringY[s]}
+            textAnchor={layout.nameAnchor}
             dominantBaseline="central"
             fontSize={13}
             fontWeight={800}
@@ -263,7 +275,7 @@ function FretboardSvg({
             const x = noteX(layout, fret)
             const y = stringY[s]
             if (x === undefined || y === undefined) return null
-            const w = fret === 0 ? 2 * (layout.boardLeft - layout.openX) : layout.fretW
+            const w = fret === 0 ? layout.openW : layout.fretW
             const release = () => {
               clearTimeout(releaseTimer.current)
               // Keep the feedback visible briefly so quick taps still show it.

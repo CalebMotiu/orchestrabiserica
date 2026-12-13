@@ -4,6 +4,10 @@
  * Everything is computed in real CSS pixels (1 SVG unit = 1 px) from the
  * available width, so text and dots keep a readable size on a 360 px phone
  * instead of shrinking with a scaled viewBox.
+ *
+ * Default direction is right-to-left: string names and the nut on the right,
+ * frets counting up towards the left. Geometry is computed left-to-right and
+ * mirrored (x → width − x), so text stays upright and readable.
  */
 import type { InstrumentConfig } from '@/core/instruments'
 
@@ -28,7 +32,11 @@ export interface FretboardLayoutInput {
   showFretNumbers: boolean
   /** Tappable board: every position gets at least a MIN_TAP × MIN_TAP target. */
   interactive?: boolean
+  /** 'rtl' (default): nut and names on the right, frets go left. */
+  direction?: FretboardDirection
 }
+
+export type FretboardDirection = 'rtl' | 'ltr'
 
 export interface Inlay {
   fret: number
@@ -46,16 +54,21 @@ export interface FretboardLayout {
   firstCell: number
   /** True when the range starts at 0: a nut is drawn and the open column exists. */
   showNut: boolean
+  direction: FretboardDirection
+  /** x of the string names, with the text anchor that keeps them inside the board. */
   nameX: number
+  nameAnchor: 'start' | 'end'
+  /** Width of the open column (0 without nut). */
+  openW: number
   openX: number
   boardLeft: number
   boardRight: number
   boardTop: number
   boardBottom: number
   fretW: number
-  /** x of every fret line from the left edge (nut) to the right edge, with its fret number. */
+  /** x of every fret line, from the nut (or first cell) outwards, with its fret number. */
   fretLines: { fret: number; x: number }[]
-  /** y per string index (index 0 = lowest string, drawn at the bottom). */
+  /** y per string index (index 0 = lowest string, drawn at the top). */
   stringY: number[]
   stringGap: number
   dotRadius: number
@@ -82,7 +95,14 @@ export function normaliseFretRange(
 }
 
 export function computeFretboardLayout(input: FretboardLayoutInput): FretboardLayout {
-  const { instrument, width, showStringNames, showFretNumbers, interactive = false } = input
+  const {
+    instrument,
+    width,
+    showStringNames,
+    showFretNumbers,
+    interactive = false,
+    direction = 'rtl',
+  } = input
   const [fromFret, toFret] = normaliseFretRange(input.fretRange, instrument)
   const showNut = fromFret === 0
   const firstCell = Math.max(1, fromFret)
@@ -128,6 +148,9 @@ export function computeFretboardLayout(input: FretboardLayoutInput): FretboardLa
     }))
 
   const fretNumberY = boardBottom + 14
+  // Mirror for right-to-left.
+  const rtl = direction === 'rtl'
+  const mx = (x: number) => (rtl ? totalWidth - x : x)
   return {
     width: totalWidth,
     height: showFretNumbers ? boardBottom + FRET_NUMBER_ROW : boardBottom + PAD_TOP,
@@ -135,19 +158,22 @@ export function computeFretboardLayout(input: FretboardLayoutInput): FretboardLa
     toFret,
     firstCell,
     showNut,
-    nameX: 2,
-    openX: nameCol + openCol / 2,
-    boardLeft,
-    boardRight,
+    direction,
+    nameX: mx(2),
+    nameAnchor: rtl ? 'end' : 'start',
+    openW: openCol,
+    openX: mx(nameCol + openCol / 2),
+    boardLeft: rtl ? totalWidth - boardRight : boardLeft,
+    boardRight: rtl ? totalWidth - boardLeft : boardRight,
     boardTop,
     boardBottom,
     fretW,
-    fretLines,
+    fretLines: fretLines.map((f) => ({ ...f, x: mx(f.x) })),
     stringY,
     stringGap,
     dotRadius,
     inlayRadius: clamp(dotRadius * 0.4, 4, 6),
-    inlays,
+    inlays: inlays.map((i) => ({ ...i, x: mx(i.x) })),
     fretNumberY,
   }
 }
@@ -156,7 +182,8 @@ export function computeFretboardLayout(input: FretboardLayoutInput): FretboardLa
 export function noteX(layout: FretboardLayout, fret: number): number | undefined {
   if (fret === 0) return layout.showNut ? layout.openX : undefined
   if (fret < layout.firstCell || fret > layout.toFret) return undefined
-  return layout.boardLeft + (fret - layout.firstCell + 0.5) * layout.fretW
+  const offset = (fret - layout.firstCell + 0.5) * layout.fretW
+  return layout.direction === 'rtl' ? layout.boardRight - offset : layout.boardLeft + offset
 }
 
 /** Lower half of the strings are wound (guitar E A D, mandolin G D). */

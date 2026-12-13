@@ -19,47 +19,47 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       rx="4"
       stroke-width="1.5"
       width="258"
-      x="64"
+      x="6"
       y="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="117.75"
+      cx="210.25"
       cy="78.4"
       data-inlay="3"
       r="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="160.75"
+      cx="167.25"
       cy="78.4"
       data-inlay="5"
       r="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="203.75"
+      cx="124.25"
       cy="78.4"
       data-inlay="7"
       r="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="246.75"
+      cx="81.25"
       cy="78.4"
       data-inlay="9"
       r="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="311.25"
+      cx="16.75"
       cy="30.4"
       data-inlay="12"
       r="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="311.25"
+      cx="16.75"
       cy="126.4"
       data-inlay="12"
       r="4"
@@ -69,102 +69,102 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       data-nut="true"
       height="148.8"
       width="5"
-      x="62"
+      x="262"
       y="4"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="85.5"
-      x2="85.5"
+      x1="242.5"
+      x2="242.5"
       y1="4"
       y2="152.8"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="107"
-      x2="107"
+      x1="221"
+      x2="221"
       y1="4"
       y2="152.8"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="128.5"
-      x2="128.5"
+      x1="199.5"
+      x2="199.5"
       y1="4"
       y2="152.8"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="150"
-      x2="150"
+      x1="178"
+      x2="178"
       y1="4"
       y2="152.8"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="171.5"
-      x2="171.5"
+      x1="156.5"
+      x2="156.5"
       y1="4"
       y2="152.8"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="193"
-      x2="193"
+      x1="135"
+      x2="135"
       y1="4"
       y2="152.8"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="214.5"
-      x2="214.5"
+      x1="113.5"
+      x2="113.5"
       y1="4"
       y2="152.8"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="236"
-      x2="236"
+      x1="92"
+      x2="92"
       y1="4"
       y2="152.8"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="257.5"
-      x2="257.5"
+      x1="70.5"
+      x2="70.5"
       y1="4"
       y2="152.8"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="279"
-      x2="279"
+      x1="49"
+      x2="49"
       y1="4"
       y2="152.8"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="300.5"
-      x2="300.5"
+      x1="27.5"
+      x2="27.5"
       y1="4"
       y2="152.8"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="322"
-      x2="322"
+      x1="6"
+      x2="6"
       y1="4"
       y2="152.8"
     />
@@ -175,8 +175,8 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
         class="stroke-fretboard-string-wound"
         data-course-line="true"
         stroke-width="3"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="18.4"
         y2="18.4"
       />
@@ -188,8 +188,8 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
         class="stroke-fretboard-string-wound"
         data-course-line="true"
         stroke-width="2.6"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="42.4"
         y2="42.4"
       />
@@ -201,8 +201,8 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
         class="stroke-fretboard-string-wound"
         data-course-line="true"
         stroke-width="2.2"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="66.4"
         y2="66.4"
       />
@@ -214,8 +214,8 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
         class="stroke-fretboard-string"
         data-course-line="true"
         stroke-width="1.8"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="90.4"
         y2="90.4"
       />
@@ -227,8 +227,8 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
         class="stroke-fretboard-string"
         data-course-line="true"
         stroke-width="1.4"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="114.4"
         y2="114.4"
       />
@@ -240,8 +240,8 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
         class="stroke-fretboard-string"
         data-course-line="true"
         stroke-width="1"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="138.4"
         y2="138.4"
       />
@@ -252,7 +252,8 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       dominant-baseline="central"
       font-size="13"
       font-weight="800"
-      x="2"
+      text-anchor="end"
+      x="326"
       y="18.4"
     >
       Mi
@@ -263,7 +264,8 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       dominant-baseline="central"
       font-size="13"
       font-weight="800"
-      x="2"
+      text-anchor="end"
+      x="326"
       y="42.4"
     >
       La
@@ -274,7 +276,8 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       dominant-baseline="central"
       font-size="13"
       font-weight="800"
-      x="2"
+      text-anchor="end"
+      x="326"
       y="66.4"
     >
       Re
@@ -285,7 +288,8 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       dominant-baseline="central"
       font-size="13"
       font-weight="800"
-      x="2"
+      text-anchor="end"
+      x="326"
       y="90.4"
     >
       Sol
@@ -296,7 +300,8 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       dominant-baseline="central"
       font-size="13"
       font-weight="800"
-      x="2"
+      text-anchor="end"
+      x="326"
       y="114.4"
     >
       Si
@@ -307,21 +312,22 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       dominant-baseline="central"
       font-size="13"
       font-weight="800"
-      x="2"
+      text-anchor="end"
+      x="326"
       y="138.4"
     >
       Mi
     </text>
     <path
       class="stroke-ink-muted"
-      d="M43.5 12.899999999999999L54.5 23.9M54.5 12.899999999999999L43.5 23.9"
+      d="M273.5 12.899999999999999L284.5 23.9M284.5 12.899999999999999L273.5 23.9"
       data-muted="0"
       stroke-linecap="round"
       stroke-width="2.5"
     />
     <circle
       class="text-guitar"
-      cx="49"
+      cx="279"
       cy="42.4"
       data-open="1"
       fill="none"
@@ -331,7 +337,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
     />
     <circle
       class="text-guitar"
-      cx="49"
+      cx="279"
       cy="138.4"
       data-open="5"
       fill="none"
@@ -346,7 +352,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="74.75"
+      x="253.25"
       y="166.8"
     >
       1
@@ -358,7 +364,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="96.25"
+      x="231.75"
       y="166.8"
     >
       2
@@ -370,7 +376,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="117.75"
+      x="210.25"
       y="166.8"
     >
       3
@@ -382,7 +388,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="139.25"
+      x="188.75"
       y="166.8"
     >
       4
@@ -394,7 +400,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="160.75"
+      x="167.25"
       y="166.8"
     >
       5
@@ -406,7 +412,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="182.25"
+      x="145.75"
       y="166.8"
     >
       6
@@ -418,7 +424,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="203.75"
+      x="124.25"
       y="166.8"
     >
       7
@@ -430,7 +436,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="225.25"
+      x="102.75"
       y="166.8"
     >
       8
@@ -442,7 +448,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="246.75"
+      x="81.25"
       y="166.8"
     >
       9
@@ -454,7 +460,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="268.25"
+      x="59.75"
       y="166.8"
     >
       10
@@ -466,7 +472,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="289.75"
+      x="38.25"
       y="166.8"
     >
       11
@@ -478,7 +484,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="311.25"
+      x="16.75"
       y="166.8"
     >
       12
@@ -489,7 +495,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       data-marker="true"
       data-state="neutral"
       data-string="4"
-      transform="translate(74.75 114.4)"
+      transform="translate(253.25 114.4)"
     >
       <circle
         fill="currentColor"
@@ -513,7 +519,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       data-marker="true"
       data-state="neutral"
       data-string="2"
-      transform="translate(96.25 66.4)"
+      transform="translate(231.75 66.4)"
     >
       <circle
         fill="currentColor"
@@ -537,7 +543,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       data-marker="true"
       data-state="target"
       data-string="3"
-      transform="translate(96.25 90.4)"
+      transform="translate(231.75 90.4)"
     >
       <circle
         data-halo="true"
@@ -567,7 +573,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       data-marker="true"
       data-state="wrong"
       data-string="3"
-      transform="translate(117.75 90.4)"
+      transform="translate(210.25 90.4)"
     >
       <circle
         fill="currentColor"
@@ -588,7 +594,7 @@ exports[`Fretboard > matches the guitar snapshot 1`] = `
       data-marker="true"
       data-state="correct"
       data-string="5"
-      transform="translate(49 138.4)"
+      transform="translate(279 138.4)"
     >
       <circle
         fill="currentColor"
@@ -629,47 +635,47 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       rx="4"
       stroke-width="1.5"
       width="258"
-      x="64"
+      x="6"
       y="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="117.75"
+      cx="210.25"
       cy="54.400000000000006"
       data-inlay="3"
       r="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="160.75"
+      cx="167.25"
       cy="54.400000000000006"
       data-inlay="5"
       r="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="203.75"
+      cx="124.25"
       cy="54.400000000000006"
       data-inlay="7"
       r="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="268.25"
+      cx="59.75"
       cy="54.400000000000006"
       data-inlay="10"
       r="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="311.25"
+      cx="16.75"
       cy="30.4"
       data-inlay="12"
       r="4"
     />
     <circle
       class="fill-fretboard-marker"
-      cx="311.25"
+      cx="16.75"
       cy="78.4"
       data-inlay="12"
       r="4"
@@ -679,102 +685,102 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       data-nut="true"
       height="100.80000000000001"
       width="5"
-      x="62"
+      x="262"
       y="4"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="85.5"
-      x2="85.5"
+      x1="242.5"
+      x2="242.5"
       y1="4"
       y2="104.80000000000001"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="107"
-      x2="107"
+      x1="221"
+      x2="221"
       y1="4"
       y2="104.80000000000001"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="128.5"
-      x2="128.5"
+      x1="199.5"
+      x2="199.5"
       y1="4"
       y2="104.80000000000001"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="150"
-      x2="150"
+      x1="178"
+      x2="178"
       y1="4"
       y2="104.80000000000001"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="171.5"
-      x2="171.5"
+      x1="156.5"
+      x2="156.5"
       y1="4"
       y2="104.80000000000001"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="193"
-      x2="193"
+      x1="135"
+      x2="135"
       y1="4"
       y2="104.80000000000001"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="214.5"
-      x2="214.5"
+      x1="113.5"
+      x2="113.5"
       y1="4"
       y2="104.80000000000001"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="236"
-      x2="236"
+      x1="92"
+      x2="92"
       y1="4"
       y2="104.80000000000001"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="257.5"
-      x2="257.5"
+      x1="70.5"
+      x2="70.5"
       y1="4"
       y2="104.80000000000001"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="279"
-      x2="279"
+      x1="49"
+      x2="49"
       y1="4"
       y2="104.80000000000001"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="300.5"
-      x2="300.5"
+      x1="27.5"
+      x2="27.5"
       y1="4"
       y2="104.80000000000001"
     />
     <line
       class="stroke-fretboard-fret"
       stroke-width="2.5"
-      x1="322"
-      x2="322"
+      x1="6"
+      x2="6"
       y1="4"
       y2="104.80000000000001"
     />
@@ -785,8 +791,8 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
         class="stroke-fretboard-string-wound"
         data-course-line="true"
         stroke-width="1.8"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="16.599999999999998"
         y2="16.599999999999998"
       />
@@ -794,8 +800,8 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
         class="stroke-fretboard-string-wound"
         data-course-line="true"
         stroke-width="1.8"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="20.2"
         y2="20.2"
       />
@@ -807,8 +813,8 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
         class="stroke-fretboard-string-wound"
         data-course-line="true"
         stroke-width="1.5"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="40.6"
         y2="40.6"
       />
@@ -816,8 +822,8 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
         class="stroke-fretboard-string-wound"
         data-course-line="true"
         stroke-width="1.5"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="44.199999999999996"
         y2="44.199999999999996"
       />
@@ -829,8 +835,8 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
         class="stroke-fretboard-string"
         data-course-line="true"
         stroke-width="1.2"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="64.60000000000001"
         y2="64.60000000000001"
       />
@@ -838,8 +844,8 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
         class="stroke-fretboard-string"
         data-course-line="true"
         stroke-width="1.2"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="68.2"
         y2="68.2"
       />
@@ -851,8 +857,8 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
         class="stroke-fretboard-string"
         data-course-line="true"
         stroke-width="0.9"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="88.60000000000001"
         y2="88.60000000000001"
       />
@@ -860,8 +866,8 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
         class="stroke-fretboard-string"
         data-course-line="true"
         stroke-width="0.9"
-        x1="64"
-        x2="322"
+        x1="6"
+        x2="264"
         y1="92.2"
         y2="92.2"
       />
@@ -872,7 +878,8 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       dominant-baseline="central"
       font-size="13"
       font-weight="800"
-      x="2"
+      text-anchor="end"
+      x="326"
       y="18.4"
     >
       Sol
@@ -883,7 +890,8 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       dominant-baseline="central"
       font-size="13"
       font-weight="800"
-      x="2"
+      text-anchor="end"
+      x="326"
       y="42.4"
     >
       Re
@@ -894,7 +902,8 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       dominant-baseline="central"
       font-size="13"
       font-weight="800"
-      x="2"
+      text-anchor="end"
+      x="326"
       y="66.4"
     >
       La
@@ -905,21 +914,22 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       dominant-baseline="central"
       font-size="13"
       font-weight="800"
-      x="2"
+      text-anchor="end"
+      x="326"
       y="90.4"
     >
       Mi
     </text>
     <path
       class="stroke-ink-muted"
-      d="M43.5 12.899999999999999L54.5 23.9M54.5 12.899999999999999L43.5 23.9"
+      d="M273.5 12.899999999999999L284.5 23.9M284.5 12.899999999999999L273.5 23.9"
       data-muted="0"
       stroke-linecap="round"
       stroke-width="2.5"
     />
     <circle
       class="text-mandolin"
-      cx="49"
+      cx="279"
       cy="90.4"
       data-open="3"
       fill="none"
@@ -934,7 +944,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="74.75"
+      x="253.25"
       y="118.80000000000001"
     >
       1
@@ -946,7 +956,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="96.25"
+      x="231.75"
       y="118.80000000000001"
     >
       2
@@ -958,7 +968,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="117.75"
+      x="210.25"
       y="118.80000000000001"
     >
       3
@@ -970,7 +980,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="139.25"
+      x="188.75"
       y="118.80000000000001"
     >
       4
@@ -982,7 +992,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="160.75"
+      x="167.25"
       y="118.80000000000001"
     >
       5
@@ -994,7 +1004,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="182.25"
+      x="145.75"
       y="118.80000000000001"
     >
       6
@@ -1006,7 +1016,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="203.75"
+      x="124.25"
       y="118.80000000000001"
     >
       7
@@ -1018,7 +1028,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="225.25"
+      x="102.75"
       y="118.80000000000001"
     >
       8
@@ -1030,7 +1040,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="246.75"
+      x="81.25"
       y="118.80000000000001"
     >
       9
@@ -1042,7 +1052,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="268.25"
+      x="59.75"
       y="118.80000000000001"
     >
       10
@@ -1054,7 +1064,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="289.75"
+      x="38.25"
       y="118.80000000000001"
     >
       11
@@ -1066,7 +1076,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       font-size="11"
       font-weight="800"
       text-anchor="middle"
-      x="311.25"
+      x="16.75"
       y="118.80000000000001"
     >
       12
@@ -1077,7 +1087,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       data-marker="true"
       data-state="next"
       data-string="3"
-      transform="translate(96.25 90.4)"
+      transform="translate(231.75 90.4)"
     >
       <circle
         fill="white"
@@ -1102,7 +1112,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       data-marker="true"
       data-state="neutral"
       data-string="2"
-      transform="translate(96.25 66.4)"
+      transform="translate(231.75 66.4)"
     >
       <circle
         fill="currentColor"
@@ -1126,7 +1136,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       data-marker="true"
       data-state="neutral"
       data-string="2"
-      transform="translate(139.25 66.4)"
+      transform="translate(188.75 66.4)"
     >
       <circle
         fill="currentColor"
@@ -1150,7 +1160,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       data-marker="true"
       data-state="neutral"
       data-string="2"
-      transform="translate(160.75 66.4)"
+      transform="translate(167.25 66.4)"
     >
       <circle
         fill="currentColor"
@@ -1174,7 +1184,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       data-marker="true"
       data-state="neutral"
       data-string="3"
-      transform="translate(203.75 90.4)"
+      transform="translate(124.25 90.4)"
     >
       <circle
         fill="currentColor"
@@ -1198,7 +1208,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       data-marker="true"
       data-state="target"
       data-string="1"
-      transform="translate(96.25 42.4)"
+      transform="translate(231.75 42.4)"
     >
       <circle
         data-halo="true"
@@ -1228,7 +1238,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       data-marker="true"
       data-state="wrong"
       data-string="1"
-      transform="translate(139.25 42.4)"
+      transform="translate(188.75 42.4)"
     >
       <circle
         fill="currentColor"
@@ -1249,7 +1259,7 @@ exports[`Fretboard > matches the mandolin snapshot 1`] = `
       data-marker="true"
       data-state="correct"
       data-string="0"
-      transform="translate(246.75 18.4)"
+      transform="translate(81.25 18.4)"
     >
       <circle
         fill="currentColor"

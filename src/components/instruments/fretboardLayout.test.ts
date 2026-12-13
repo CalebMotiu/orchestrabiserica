@@ -20,7 +20,14 @@ const layout = (
   width = 328,
   showStringNames = true,
 ) =>
-  computeFretboardLayout({ instrument, fretRange, width, showStringNames, showFretNumbers: true })
+  computeFretboardLayout({
+    instrument,
+    fretRange,
+    width,
+    showStringNames,
+    showFretNumbers: true,
+    direction: 'ltr',
+  })
 
 describe('computeFretboardLayout', () => {
   it.each([mandolin, guitar])(
@@ -98,7 +105,7 @@ describe('interactive layout', () => {
     })
     expect(l.fretW).toBeGreaterThanOrEqual(MIN_TAP)
     expect(l.stringGap).toBeGreaterThanOrEqual(MIN_TAP)
-    expect(2 * (l.boardLeft - l.openX)).toBeGreaterThanOrEqual(MIN_TAP)
+    expect(l.openW).toBeGreaterThanOrEqual(MIN_TAP)
   })
 })
 
@@ -173,4 +180,57 @@ describe('string order (top to bottom)', () => {
   it('mandolin: Sol, Re, La, Mi', () => expect(order('mandolin')).toEqual(['G3', 'D4', 'A4', 'E5']))
   it('guitar: Mi, La, Re, Sol, Si, Mi', () =>
     expect(order('guitar')).toEqual(['E2', 'A2', 'D3', 'G3', 'B3', 'E4']))
+})
+
+describe('right-to-left (default)', () => {
+  const both = (fretRange: [number, number] = [0, 12], width = 328) => {
+    const base = {
+      instrument: guitar,
+      fretRange,
+      width,
+      showStringNames: true,
+      showFretNumbers: true,
+    }
+    return {
+      rtl: computeFretboardLayout(base),
+      ltr: computeFretboardLayout({ ...base, direction: 'ltr' }),
+    }
+  }
+
+  it('is the default', () => {
+    expect(both().rtl.direction).toBe('rtl')
+  })
+
+  it('puts names and the nut on the right and frets counting up to the left', () => {
+    const { rtl } = both()
+    expect(rtl.nameAnchor).toBe('end')
+    expect(rtl.nameX).toBeGreaterThan(rtl.boardRight)
+    expect(noteX(rtl, 0)!).toBeGreaterThan(rtl.boardRight)
+    expect(noteX(rtl, 0)!).toBeLessThan(rtl.nameX)
+    expect(rtl.fretLines[0]?.x).toBeCloseTo(rtl.boardRight) // the nut
+    expect(noteX(rtl, 1)).toBeCloseTo(rtl.boardRight - rtl.fretW / 2)
+    expect(noteX(rtl, 12)).toBeCloseTo(rtl.boardLeft + rtl.fretW / 2)
+    for (let f = 1; f < 12; f++) expect(noteX(rtl, f + 1)!).toBeLessThan(noteX(rtl, f)!)
+  })
+
+  it('is the exact mirror image of left-to-right', () => {
+    for (const [range, width] of [
+      [[0, 12], 328],
+      [[0, 5], 600],
+      [[4, 9], 328],
+      [[0, 19], 328], // wider than the screen
+    ] as const) {
+      const { rtl, ltr } = both([range[0], range[1]], width)
+      expect(rtl.width).toBe(ltr.width)
+      const W = ltr.width
+      expect(rtl.boardLeft).toBeCloseTo(W - ltr.boardRight)
+      expect(rtl.boardRight).toBeCloseTo(W - ltr.boardLeft)
+      rtl.fretLines.forEach((f, i) => expect(f.x).toBeCloseTo(W - (ltr.fretLines[i]?.x ?? 0)))
+      rtl.inlays.forEach((f, i) => expect(f.x).toBeCloseTo(W - (ltr.inlays[i]?.x ?? 0)))
+      for (let f = range[0]; f <= range[1]; f++) {
+        const l = noteX(ltr, f)
+        if (l !== undefined) expect(noteX(rtl, f)).toBeCloseTo(W - l)
+      }
+    }
+  })
 })

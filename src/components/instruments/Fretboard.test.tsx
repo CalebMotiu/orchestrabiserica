@@ -45,6 +45,18 @@ describe('Fretboard', () => {
     expect(namesTopDown(container)).toEqual(['Mi', 'La', 'Re', 'Sol', 'Si', 'Mi'])
   })
 
+  it('reads right to left: names and nut on the right, fret numbers growing to the left', () => {
+    const { container } = render(<Fretboard instrument="mandolin" fretRange={[0, 6]} />)
+    const x = (el: Element | null) => Number(el?.getAttribute('x'))
+    const nut = container.querySelector('[data-nut]')
+    const name = container.querySelector('[data-string-name]')
+    expect(name?.getAttribute('text-anchor')).toBe('end')
+    expect(x(name)).toBeGreaterThan(x(nut))
+    const numbers = [...container.querySelectorAll('[data-fret-number]')].map((n) => x(n))
+    expect(numbers).toEqual([...numbers].sort((a, b) => b - a))
+    expect(numbers[0]).toBeLessThan(x(nut))
+  })
+
   it('shows mandolin strings Sol, Re, La, Mi from top to bottom', () => {
     const { container } = render(<Fretboard instrument="mandolin" />)
     expect(namesTopDown(container)).toEqual(['Sol', 'Re', 'La', 'Mi'])
