@@ -175,6 +175,21 @@ export function stringNameRo(string: number, instrument: InstrumentConfig): stri
 }
 
 /**
+ * Unambiguous name for spoken labels and text: like stringNameRo, but when two
+ * strings share a name (guitar low and high Mi) adds 'grav' / 'acut'.
+ */
+export function stringLabelRo(string: number, instrument: InstrumentConfig): string {
+  const name = stringNameRo(string, instrument)
+  const same = instrument.strings
+    .map((_, i) => i)
+    .filter((i) => stringNameRo(i, instrument) === name)
+  if (same.length < 2) return name
+  if (string === same[0]) return `${name} ${ro.fretboard.low}`
+  if (string === same[same.length - 1]) return `${name} ${ro.fretboard.high}`
+  return name
+}
+
+/**
  * Conventional string number used in chord diagrams and method books:
  * 1 = highest string. Guitar index 0 (low E) → 6.
  */

@@ -159,6 +159,9 @@ export const ro = {
     dim: 'micșorat',
   },
   fretboard: {
+    /** Added to a string name shared by two strings: "Mi grav", "Mi acut". */
+    low: 'grav',
+    high: 'acut',
     label: (instrument: string, from: number, to: number) =>
       `Grif de ${instrument.toLowerCase()}, tastele ${from}–${to}`,
     /** Accessible name of one tappable position. */
@@ -174,6 +177,33 @@ export const ro = {
   chordDiagram: {
     label: (symbol: string, baseFret: number) =>
       baseFret > 1 ? `Acordul ${symbol}, de la tasta ${baseFret}` : `Acordul ${symbol}`,
+  },
+  explore: {
+    title: {
+      mandolin: 'Explorează mandolina',
+      guitar: 'Explorează chitara',
+      piano: 'Explorează pianul',
+      mandola: 'Explorează mandola',
+      bass: 'Explorează basul',
+    },
+    link: {
+      mandolin: 'Explorează mandolina liber',
+      guitar: 'Explorează chitara liber',
+      piano: 'Explorează pianul liber',
+      mandola: 'Explorează mandola liber',
+      bass: 'Explorează basul liber',
+    },
+    hint: 'Atinge orice loc de pe grif ca să auzi nota.',
+    back: 'Înapoi la harta lecțiilor',
+    noteHeading: 'Nota atinsă',
+    pickNote: 'Atinge griful și vezi aici numele notei și unde se scrie pe portativ.',
+    letterName: (letter: string) => `În litere: ${letter}`,
+    chordsHeading: 'Acorduri',
+    chordsHint: 'Alege un acord ca să-l vezi și să-l auzi.',
+    chordGroups: { maj: 'Majore', min: 'Minore', '7': 'Cu septimă' },
+    chordChip: (symbol: string, variant: string) => (variant ? `${symbol} · ${variant}` : symbol),
+    variants: { open: '', easy: 'ușor', mini: 'mic', barre: 'barré' },
+    strumAgain: 'Cântă din nou',
   },
   metronome: {
     open: 'Metronom',

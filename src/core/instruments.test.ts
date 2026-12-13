@@ -8,6 +8,7 @@ import {
   preferredPosition,
   range,
   soundingToWritten,
+  stringLabelRo,
   stringNameRo,
   stringNumber,
   writtenToSounding,
@@ -246,4 +247,23 @@ describe('first position', () => {
       })
     },
   )
+})
+
+describe('stringLabelRo', () => {
+  it('tells the two guitar Mi strings apart', () => {
+    const g = INSTRUMENT_CONFIGS.guitar
+    expect(g.strings.map((_, i) => stringLabelRo(i, g))).toEqual([
+      'Mi grav',
+      'La',
+      'Re',
+      'Sol',
+      'Si',
+      'Mi acut',
+    ])
+  })
+
+  it('keeps plain names when they are unique (mandolin)', () => {
+    const m = INSTRUMENT_CONFIGS.mandolin
+    expect(m.strings.map((_, i) => stringLabelRo(i, m))).toEqual(['Sol', 'Re', 'La', 'Mi'])
+  })
 })

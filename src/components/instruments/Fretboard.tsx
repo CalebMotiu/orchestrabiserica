@@ -6,7 +6,7 @@
  * markers sit in a column left of the nut. Double courses (mandolin family)
  * are drawn as paired lines.
  */
-import { getInstrumentConfig, pitchAt, stringNameRo } from '@/core/instruments'
+import { getInstrumentConfig, pitchAt, stringLabelRo, stringNameRo } from '@/core/instruments'
 import type { FrettedInstrumentId, InstrumentConfig } from '@/core/instruments'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { playNote } from '@/audio/engine'
@@ -285,7 +285,7 @@ function FretboardSvg({
               <rect
                 key={`${s}-${fret}`}
                 role="button"
-                aria-label={ro.fretboard.position(stringNameRo(s, instrument), fret)}
+                aria-label={ro.fretboard.position(stringLabelRo(s, instrument), fret)}
                 data-tap-string={s}
                 data-tap-fret={fret}
                 x={x - w / 2}
