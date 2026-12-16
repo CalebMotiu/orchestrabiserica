@@ -1,0 +1,67 @@
+import 'fake-indexeddb/auto'
+import { createDb, type AppDB } from '@/db/db'
+import * as repo from '@/db/repo'
+import { finishLesson, type FinishStores } from './finishLesson'
+import { bestStarsOf, createProgressStore } from './progressStore'
+import { createStatsStore } from './statsStore'
+
+let db: AppDB
+let stores: FinishStores
+let counter = 0
+
+beforeEach(async () => {
+  db = createDb(`finish-test-${++counter}`)
+  stores = { progress: createProgressStore(db), stats: createStatsStore(db) }
+  await Promise.all([stores.progress.getState().hydrate(), stores.stats.getState().hydrate()])
+})
+
+afterEach(async () => {
+  await db.delete()
+})
+
+const M1 = { instrument: 'mandolin', lessonId: 'M1' } as const
+
+it('first 3-star play: stars, XP with bonus, saved', async () => {
+  const r = await finishLesson(
+    { ...M1, micStars: 3, micAccuracy: 0.92, interactiveAccuracy: 1 },
+    stores,
+  )
+  expect(r).toMatchObject({
+    stars: 3,
+    previousBest: 0,
+    bestStars: 3,
+    improved: true,
+    firstCompletion: true,
+    xp: { total: 30, bonus: 5 },
+  })
+  expect(r.accuracy).toBeCloseTo(0.96)
+  expect(stores.stats.getState().xpTotal).toBe(30)
+  expect(await repo.getStat('xpTotal', db)).toBe(30)
+  expect((await repo.getLessonProgress('mandolin', 'M1', db))?.bestStars).toBe(3)
+})
+
+it('replaying with fewer stars never lowers the best', async () => {
+  await finishLesson({ ...M1, micStars: 3, interactiveAccuracy: 1 }, stores)
+  const r = await finishLesson({ ...M1, micStars: 1, interactiveAccuracy: 1 }, stores)
+  expect(r).toMatchObject({ stars: 1, previousBest: 3, bestStars: 3, improved: false })
+  expect(r.xp.total).toBe(15)
+  expect(bestStarsOf(stores.progress.getState().lessons, 'mandolin', 'M1')).toBe(3)
+  expect((await repo.getLessonProgress('mandolin', 'M1', db))?.bestStars).toBe(3)
+  expect(stores.stats.getState().xpTotal).toBe(45)
+})
+
+it('low interactive accuracy caps the lesson at 1 star', async () => {
+  const r = await finishLesson({ ...M1, micStars: 3, interactiveAccuracy: 0.5 }, stores)
+  expect(r.stars).toBe(1)
+  expect(r.xp.total).toBe(15)
+})
+
+it('reaching 3 stars on a later play gives the bonus once', async () => {
+  await finishLesson({ ...M1, micStars: 2, interactiveAccuracy: 1 }, stores)
+  const third = await finishLesson({ ...M1, micStars: 3, interactiveAccuracy: 1 }, stores)
+  const again = await finishLesson({ ...M1, micStars: 3, interactiveAccuracy: 1 }, stores)
+  expect(third.xp.bonus).toBe(5)
+  expect(third.improved).toBe(true)
+  expect(again.xp.bonus).toBe(0)
+  expect(stores.stats.getState().xpTotal).toBe(20 + 30 + 25)
+})

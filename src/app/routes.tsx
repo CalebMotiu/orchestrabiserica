@@ -34,6 +34,7 @@ export const routes: RouteObject[] = [
         ? [
             { path: 'dev/ui', lazy: () => import('./routes/dev/UiGallery') },
             { path: 'dev/instruments', lazy: () => import('./routes/dev/InstrumentsGallery') },
+            { path: 'dev/result', lazy: () => import('./routes/dev/ResultDemo') },
           ]
         : []),
       { path: '*', lazy: () => import('./routes/NotFound') },

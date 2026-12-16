@@ -22,3 +22,20 @@ describe('instruments', () => {
     expect(isActiveInstrument('guitar')).toBe(true)
   })
 })
+
+describe('nextLessonId', () => {
+  it('steps through the curriculum', async () => {
+    const { nextLessonId } = await import('./instruments')
+    expect(nextLessonId('mandolin', 'M1')).toBe('M2')
+    expect(nextLessonId('guitar', 'C44')).toBe('C45')
+  })
+
+  it('is undefined after the last lesson or for unknown ids', async () => {
+    const { nextLessonId } = await import('./instruments')
+    expect(nextLessonId('mandolin', 'M32')).toBeUndefined()
+    expect(nextLessonId('guitar', 'C45')).toBeUndefined()
+    expect(nextLessonId('mandolin', 'C3')).toBeUndefined()
+    expect(nextLessonId('piano', 'P1')).toBeUndefined()
+    expect(nextLessonId('nope', 'M1')).toBeUndefined()
+  })
+})

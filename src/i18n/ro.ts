@@ -97,6 +97,28 @@ export const ro = {
     reload: 'Reîncarcă',
     offlineReady: 'Aplicația merge acum și fără internet.',
   },
+  result: {
+    lessonLabel: (lessonId: string) => `Lecția ${lessonId}`,
+    title: {
+      3: 'Bravo! Ai terminat lecția',
+      2: 'Foarte bine! Ai terminat lecția',
+      1: 'Ai terminat lecția',
+    },
+    message: {
+      3: 'Toate notele la locul lor și în ritm.',
+      2: 'Încă puțin și iei toate cele trei stele.',
+      1: 'Un început bun. Mai exersează puțin și iei mai multe stele.',
+    },
+    xpGained: 'XP câștigat',
+    accuracy: 'Acuratețe',
+    percent: (ratio: number) => `${Math.round(ratio * 100)}%`,
+    newBest: 'Record nou pentru lecția asta!',
+    keptBest: (stars: number) => `Cel mai bun rezultat rămâne ${plural(stars, 'stea', 'stele')}.`,
+    firstThreeStarsBonus: (xp: number) => `+${formatNumber(xp)} XP bonus: prima dată cu 3 stele`,
+    tip: (text: string) => `Sfat: ${text}`,
+    repeat: 'Repetă',
+    continue: 'Continuă',
+  },
   mascot: {
     name: 'Figaro',
     neutral: 'Figaro',
