@@ -1,0 +1,224 @@
+import type { InstrumentId } from '@/i18n/ro'
+import {
+  db as defaultDb,
+  DEFAULT_SETTINGS,
+  DEFAULT_STATS,
+  type AppDB,
+  type Badge,
+  type ExerciseResult,
+  type LessonProgress,
+  type SettingKey,
+  type SettingsMap,
+  type Stars,
+  type StatKey,
+  type StatsMap,
+} from './db'
+
+/**
+ * Repository: the only module that touches the Dexie tables. Every function takes
+ * an optional database (tests pass their own); the app uses the default one.
+ */
+
+/** Rounds and clamps any number to a valid star count. */
+export function toStars(value: number): Stars {
+  if (!Number.isFinite(value)) return 0
+  return Math.min(3, Math.max(0, Math.round(value))) as Stars
+}
+
+function toAccuracy(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.min(1, Math.max(0, value))
+}
+
+// ---------- Lesson progress ----------
+
+export interface LessonAttempt {
+  instrument: InstrumentId
+  lessonId: string
+  stars: number
+  /** Epoch ms; defaults to now. */
+  at?: number
+}
+
+export interface LessonAttemptOutcome {
+  progress: LessonProgress
+  /** The attempt beat the previous best. */
+  improved: boolean
+  /** The lesson was completed (≥ 1 star) for the first time. */
+  firstCompletion: boolean
+  previousBest: Stars
+}
+
+/** Records one play-through. Best stars never go down; replays are counted. */
+export async function recordLessonAttempt(
+  attempt: LessonAttempt,
+  database: AppDB = defaultDb,
+): Promise<LessonAttemptOutcome> {
+  const stars = toStars(attempt.stars)
+  const at = attempt.at ?? Date.now()
+  return database.transaction('rw', database.lessonProgress, async () => {
+    const existing = await database.lessonProgress.get([attempt.instrument, attempt.lessonId])
+    const previousBest = existing?.bestStars ?? 0
+    const wasCompleted = existing?.completedAt != null
+    const progress: LessonProgress = {
+      instrument: attempt.instrument,
+      lessonId: attempt.lessonId,
+      bestStars: Math.max(previousBest, stars) as Stars,
+      attempts: (existing?.attempts ?? 0) + 1,
+      completedAt: existing?.completedAt ?? (stars > 0 ? at : null),
+    }
+    await database.lessonProgress.put(progress)
+    return {
+      progress,
+      improved: stars > previousBest,
+      firstCompletion: !wasCompleted && progress.completedAt !== null,
+      previousBest,
+    }
+  })
+}
+
+export function getLessonProgress(
+  instrument: InstrumentId,
+  lessonId: string,
+  database: AppDB = defaultDb,
+): Promise<LessonProgress | undefined> {
+  return database.lessonProgress.get([instrument, lessonId])
+}
+
+/** All lesson progress, or only one instrument's. */
+export function listLessonProgress(
+  instrument?: InstrumentId,
+  database: AppDB = defaultDb,
+): Promise<LessonProgress[]> {
+  return instrument
+    ? database.lessonProgress.where('instrument').equals(instrument).toArray()
+    : database.lessonProgress.toArray()
+}
+
+// ---------- Exercise results ----------
+
+export type NewExerciseResult = Omit<ExerciseResult, 'id' | 'createdAt' | 'stars'> & {
+  stars: number
+  createdAt?: number
+}
+
+/** Stores one mic/interactive exercise result; returns its id. */
+export async function addExerciseResult(
+  result: NewExerciseResult,
+  database: AppDB = defaultDb,
+): Promise<number> {
+  const id = await database.exerciseResults.add({
+    lessonId: result.lessonId,
+    exerciseId: result.exerciseId,
+    stars: toStars(result.stars),
+    accuracy: toAccuracy(result.accuracy),
+    createdAt: result.createdAt ?? Date.now(),
+  })
+  return id as number
+}
+
+/** A lesson's exercise results, oldest first. */
+export async function listExerciseResults(
+  lessonId: string,
+  database: AppDB = defaultDb,
+): Promise<ExerciseResult[]> {
+  const rows = await database.exerciseResults.where('lessonId').equals(lessonId).toArray()
+  return rows.sort((a, b) => a.createdAt - b.createdAt)
+}
+
+// ---------- Stats ----------
+
+export async function getStat<K extends StatKey>(
+  key: K,
+  database: AppDB = defaultDb,
+): Promise<StatsMap[K]> {
+  const row = await database.stats.get(key)
+  return (row?.value as StatsMap[K] | undefined) ?? DEFAULT_STATS[key]
+}
+
+export async function setStat<K extends StatKey>(
+  key: K,
+  value: StatsMap[K],
+  database: AppDB = defaultDb,
+): Promise<void> {
+  await database.stats.put({ key, value })
+}
+
+/** All stats, with defaults for any never written. */
+export async function getStats(database: AppDB = defaultDb): Promise<StatsMap> {
+  const stats: StatsMap = { ...DEFAULT_STATS }
+  for (const row of await database.stats.toArray()) {
+    if (row.key in stats) (stats as unknown as Record<string, unknown>)[row.key] = row.value
+  }
+  return stats
+}
+
+/** Writes several stats in one transaction. */
+export async function setStats(
+  patch: Partial<StatsMap>,
+  database: AppDB = defaultDb,
+): Promise<void> {
+  const rows = Object.entries(patch).map(([key, value]) => ({ key, value })) as {
+    key: StatKey
+    value: StatsMap[StatKey]
+  }[]
+  await database.stats.bulkPut(rows)
+}
+
+/** Adds XP atomically; returns the new total. Negative amounts are ignored. */
+export async function addXp(amount: number, database: AppDB = defaultDb): Promise<number> {
+  const gain = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0
+  return database.transaction('rw', database.stats, async () => {
+    const total = (await getStat('xpTotal', database)) + gain
+    await setStat('xpTotal', total, database)
+    return total
+  })
+}
+
+// ---------- Badges ----------
+
+/** Awards a badge once. Returns true only when it was newly earned. */
+export async function awardBadge(
+  id: string,
+  at: number = Date.now(),
+  database: AppDB = defaultDb,
+): Promise<boolean> {
+  return database.transaction('rw', database.badges, async () => {
+    if (await database.badges.get(id)) return false
+    await database.badges.add({ id, earnedAt: at })
+    return true
+  })
+}
+
+/** Earned badges, oldest first. */
+export async function listBadges(database: AppDB = defaultDb): Promise<Badge[]> {
+  const rows = await database.badges.toArray()
+  return rows.sort((a, b) => a.earnedAt - b.earnedAt)
+}
+
+// ---------- Settings ----------
+
+export async function getSetting<K extends SettingKey>(
+  key: K,
+  database: AppDB = defaultDb,
+): Promise<SettingsMap[K]> {
+  const row = await database.settings.get(key)
+  return (row?.value as SettingsMap[K] | undefined) ?? DEFAULT_SETTINGS[key]
+}
+
+export async function setSetting<K extends SettingKey>(
+  key: K,
+  value: SettingsMap[K],
+  database: AppDB = defaultDb,
+): Promise<void> {
+  await database.settings.put({ key, value })
+}
+
+/** All settings, with defaults for any never written. */
+export async function getSettings(database: AppDB = defaultDb): Promise<SettingsMap> {
+  const settings: SettingsMap = { ...DEFAULT_SETTINGS }
+  for (const row of await database.settings.toArray()) {
+    if (row.key in settings) (settings as unknown as Record<string, unknown>)[row.key] = row.value
+  }
+  return settings
+}
