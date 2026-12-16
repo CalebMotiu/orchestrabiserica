@@ -1,4 +1,5 @@
 import type { InstrumentId } from '@/i18n/ro'
+import { clampProgress, clampStars } from '@/lib/clamp'
 import {
   db as defaultDb,
   DEFAULT_SETTINGS,
@@ -20,15 +21,8 @@ import {
  */
 
 /** Rounds and clamps any number to a valid star count. */
-export function toStars(value: number): Stars {
-  if (!Number.isFinite(value)) return 0
-  return Math.min(3, Math.max(0, Math.round(value))) as Stars
-}
-
-function toAccuracy(value: number): number {
-  if (!Number.isFinite(value)) return 0
-  return Math.min(1, Math.max(0, value))
-}
+export const toStars: (value: number) => Stars = clampStars
+const toAccuracy = clampProgress
 
 // ---------- Lesson progress ----------
 
@@ -49,31 +43,43 @@ export interface LessonAttemptOutcome {
   previousBest: Stars
 }
 
-/** Records one play-through. Best stars never go down; replays are counted. */
+/**
+ * Pure rule for one play-through: best stars never go down, attempts are counted,
+ * and the first attempt with at least one star sets completedAt.
+ */
+export function applyLessonAttempt(
+  existing: LessonProgress | undefined,
+  attempt: LessonAttempt,
+  at: number = attempt.at ?? Date.now(),
+): LessonAttemptOutcome {
+  const stars = toStars(attempt.stars)
+  const previousBest = existing?.bestStars ?? 0
+  const progress: LessonProgress = {
+    instrument: attempt.instrument,
+    lessonId: attempt.lessonId,
+    bestStars: Math.max(previousBest, stars) as Stars,
+    attempts: (existing?.attempts ?? 0) + 1,
+    completedAt: existing?.completedAt ?? (stars > 0 ? at : null),
+  }
+  return {
+    progress,
+    improved: stars > previousBest,
+    firstCompletion: existing?.completedAt == null && progress.completedAt !== null,
+    previousBest,
+  }
+}
+
+/** Records one play-through in the database (see applyLessonAttempt). */
 export async function recordLessonAttempt(
   attempt: LessonAttempt,
   database: AppDB = defaultDb,
 ): Promise<LessonAttemptOutcome> {
-  const stars = toStars(attempt.stars)
   const at = attempt.at ?? Date.now()
   return database.transaction('rw', database.lessonProgress, async () => {
     const existing = await database.lessonProgress.get([attempt.instrument, attempt.lessonId])
-    const previousBest = existing?.bestStars ?? 0
-    const wasCompleted = existing?.completedAt != null
-    const progress: LessonProgress = {
-      instrument: attempt.instrument,
-      lessonId: attempt.lessonId,
-      bestStars: Math.max(previousBest, stars) as Stars,
-      attempts: (existing?.attempts ?? 0) + 1,
-      completedAt: existing?.completedAt ?? (stars > 0 ? at : null),
-    }
-    await database.lessonProgress.put(progress)
-    return {
-      progress,
-      improved: stars > previousBest,
-      firstCompletion: !wasCompleted && progress.completedAt !== null,
-      previousBest,
-    }
+    const outcome = applyLessonAttempt(existing, attempt, at)
+    await database.lessonProgress.put(outcome.progress)
+    return outcome
   })
 }
 

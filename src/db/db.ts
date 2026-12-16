@@ -57,7 +57,8 @@ export interface Badge {
   earnedAt: number
 }
 
-export type MetronomeSound = 'click' | 'wood'
+/** 'wood': the warm wood-block tock (E4-05); 'click': a shorter, brighter tick. */
+export type MetronomeSound = 'wood' | 'click'
 
 export interface SettingsMap {
   /** Master volume, 0–1. */
@@ -83,7 +84,7 @@ export const DEFAULT_STATS: Readonly<StatsMap> = {
 
 export const DEFAULT_SETTINGS: Readonly<SettingsMap> = {
   volume: 0.8,
-  metronomeSound: 'click',
+  metronomeSound: 'wood',
   micSensitivity: 0.5,
 }
 

@@ -206,12 +206,12 @@ describe('settings', () => {
   it('returns defaults, then stored values', async () => {
     expect(await getSettings(db)).toEqual(DEFAULT_SETTINGS)
     await setSetting('volume', 0.3, db)
-    await setSetting('metronomeSound', 'wood', db)
+    await setSetting('metronomeSound', 'click', db)
     expect(await getSetting('volume', db)).toBe(0.3)
     expect(await getSettings(db)).toEqual({
       ...DEFAULT_SETTINGS,
       volume: 0.3,
-      metronomeSound: 'wood',
+      metronomeSound: 'click',
     })
   })
 })
