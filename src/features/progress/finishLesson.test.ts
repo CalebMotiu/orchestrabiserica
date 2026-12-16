@@ -65,3 +65,17 @@ it('reaching 3 stars on a later play gives the bonus once', async () => {
   expect(again.xp.bonus).toBe(0)
   expect(stores.stats.getState().xpTotal).toBe(20 + 30 + 25)
 })
+
+it('a finished lesson counts the day for the streak', async () => {
+  const monday = new Date(2026, 11, 14, 18).getTime()
+  const tuesday = new Date(2026, 11, 15, 18).getTime()
+  const wednesday = new Date(2026, 11, 16, 18).getTime()
+  const first = await finishLesson({ ...M1, interactiveAccuracy: 1, at: monday }, stores)
+  expect(first.streak).toMatchObject({ streakCurrent: 1, increased: true })
+  const sameDay = await finishLesson({ ...M1, interactiveAccuracy: 1, at: monday + 60_000 }, stores)
+  expect(sameDay.streak).toMatchObject({ streakCurrent: 1, increased: false })
+  await finishLesson({ ...M1, interactiveAccuracy: 1, at: tuesday }, stores)
+  const third = await finishLesson({ ...M1, interactiveAccuracy: 1, at: wednesday }, stores)
+  expect(third.streak).toMatchObject({ streakCurrent: 3, milestone: 3 })
+  expect(await repo.getStats(db)).toMatchObject({ streakCurrent: 3, lastActiveDate: '2026-12-16' })
+})

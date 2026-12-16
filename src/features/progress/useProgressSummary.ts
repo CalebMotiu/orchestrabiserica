@@ -3,6 +3,8 @@ import type { InstrumentId } from '@/i18n/ro'
 import { INSTRUMENTS } from '@/content/instruments'
 import { totalsOf, useProgressStore, type InstrumentTotals } from './progressStore'
 import { useStatsStore } from './statsStore'
+import { displayedStreak } from './streak'
+import { useToday } from '@/lib/useToday'
 
 export type InstrumentProgress = InstrumentTotals
 
@@ -15,7 +17,9 @@ export interface ProgressSummary {
 /** Progress shown in the top bar and on the home cards, live from the stores. */
 export function useProgressSummary(): ProgressSummary {
   const xp = useStatsStore((s) => s.xpTotal)
-  const streakDays = useStatsStore((s) => s.streakCurrent)
+  const today = useToday()
+  // A broken streak shows 0 even before the next practice resets it.
+  const streakDays = useStatsStore((s) => displayedStreak(s, today))
   const lessons = useProgressStore((s) => s.lessons)
   const byInstrument = useMemo(() => {
     const out: ProgressSummary['byInstrument'] = {}

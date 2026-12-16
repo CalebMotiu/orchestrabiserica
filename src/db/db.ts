@@ -1,5 +1,6 @@
-import { Dexie, type EntityTable, type Table } from 'dexie'
+import { Dexie, type EntityTable, type Table, type Transaction } from 'dexie'
 import type { InstrumentId } from '@/i18n/ro'
+import { isDateKey, localDateKey } from '@/lib/localDate'
 
 /**
  * On-device progress database (IndexedDB via Dexie).
@@ -58,6 +59,12 @@ export interface Badge {
 }
 
 /** 'wood': the warm wood-block tock (E4-05); 'click': a shorter, brighter tick. */
+/** A local calendar day with at least one completed lesson or mic exercise. */
+export interface ActiveDay {
+  /** 'YYYY-MM-DD'. */
+  date: string
+}
+
 export type MetronomeSound = 'wood' | 'click'
 
 export interface SettingsMap {
@@ -93,10 +100,15 @@ export const DEFAULT_SETTINGS: Readonly<SettingsMap> = {
  * upgrade function when existing rows must change) so devices that already have
  * data migrate instead of losing it. See db.test.ts for the migration test.
  */
-export const SCHEMA_VERSIONS: readonly {
+export interface SchemaVersion {
   version: number
+  /** Only the tables added or changed in this version (Dexie keeps the others). */
   stores: Record<string, string>
-}[] = [
+  /** Moves existing rows into the new shape; runs once per device. */
+  upgrade?: (tx: Transaction) => Promise<void>
+}
+
+export const SCHEMA_VERSIONS: readonly SchemaVersion[] = [
   {
     version: 1,
     stores: {
@@ -105,6 +117,23 @@ export const SCHEMA_VERSIONS: readonly {
       stats: 'key',
       badges: 'id',
       settings: 'key',
+    },
+  },
+  {
+    // E5-04: practised days for the streak calendar, back-filled from v1 data.
+    version: 2,
+    stores: { activeDays: 'date' },
+    async upgrade(tx) {
+      const dates = new Set<string>()
+      const last = await tx.table('stats').get('lastActiveDate')
+      if (isDateKey(last?.value)) dates.add(last.value)
+      await tx
+        .table('exerciseResults')
+        .each((row: ExerciseResult) => void dates.add(localDateKey(row.createdAt)))
+      await tx.table('lessonProgress').each((row: LessonProgress) => {
+        if (row.completedAt !== null) dates.add(localDateKey(row.completedAt))
+      })
+      await tx.table('activeDays').bulkPut([...dates].map((date) => ({ date })))
     },
   },
 ]
@@ -118,11 +147,15 @@ export type AppDB = Dexie & {
   stats: EntityTable<StatRow, 'key'>
   badges: EntityTable<Badge, 'id'>
   settings: EntityTable<SettingRow, 'key'>
+  activeDays: EntityTable<ActiveDay, 'date'>
 }
 
 export function createDb(name: string = DB_NAME): AppDB {
   const db = new Dexie(name) as AppDB
-  for (const { version, stores } of SCHEMA_VERSIONS) db.version(version).stores(stores)
+  for (const { version, stores, upgrade } of SCHEMA_VERSIONS) {
+    const v = db.version(version).stores(stores)
+    if (upgrade) v.upgrade(upgrade)
+  }
   return db
 }
 

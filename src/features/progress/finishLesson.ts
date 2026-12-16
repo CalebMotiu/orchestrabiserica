@@ -1,12 +1,13 @@
 /**
  * E5-03 — What happens when a lesson ends: score it, save the attempt (best stars
- * kept) and add the XP. The result screen shows the returned LessonResult.
+ * kept), add the XP and count the day for the streak. The result screen shows the returned LessonResult.
  */
 import type { Stars } from '@/db/db'
 import type { InstrumentId } from '@/i18n/ro'
 import { useProgressStore, type ProgressStore } from './progressStore'
 import { lessonStars, lessonXp, resultAccuracy, type XpBreakdown } from './scoring'
 import { useStatsStore, type StatsStore } from './statsStore'
+import type { StreakUpdate } from './streak'
 
 export interface FinishedLesson {
   instrument: InstrumentId
@@ -34,6 +35,8 @@ export interface LessonResult {
   xp: XpBreakdown
   /** 0–1. */
   accuracy: number
+  /** Streak after this lesson (a finished lesson counts the day). */
+  streak: StreakUpdate
 }
 
 export interface FinishStores {
@@ -54,6 +57,7 @@ export async function finishLesson(
   })
   const xp = lessonXp(stars, outcome.previousBest)
   await stores.stats.getState().addXp(xp.total)
+  const streak = await stores.stats.getState().recordActivity(input.at)
   return {
     instrument: input.instrument,
     lessonId: input.lessonId,
@@ -64,5 +68,6 @@ export async function finishLesson(
     firstCompletion: outcome.firstCompletion,
     xp,
     accuracy: resultAccuracy(input.interactiveAccuracy, input.micAccuracy),
+    streak,
   }
 }

@@ -147,13 +147,47 @@ describe('stats store', () => {
     })
   })
 
+  it('recordActivity counts a day once and saves streak and active day', async () => {
+    const store = createStatsStore(db)
+    const day1 = new Date(2026, 11, 15, 10).getTime()
+    const day2 = new Date(2026, 11, 16, 9).getTime()
+    expect(await store.getState().recordActivity(day1)).toMatchObject({
+      streakCurrent: 1,
+      increased: true,
+    })
+    expect(await store.getState().recordActivity(day1 + 3_600_000)).toMatchObject({
+      streakCurrent: 1,
+      increased: false,
+    })
+    await store.getState().recordActivity(day2)
+    expect(store.getState()).toMatchObject({
+      streakCurrent: 2,
+      streakBest: 2,
+      lastActiveDate: '2026-12-16',
+      activeDays: ['2026-12-15', '2026-12-16'],
+    })
+    expect(await repo.listActiveDays(db)).toEqual(['2026-12-15', '2026-12-16'])
+
+    const reloaded = createStatsStore(db)
+    await reloaded.getState().hydrate()
+    expect(reloaded.getState()).toMatchObject({
+      streakCurrent: 2,
+      activeDays: ['2026-12-15', '2026-12-16'],
+    })
+  })
+
   it('keeps counting in memory when the database is unavailable', async () => {
     silenceWarnings()
     const store = createStatsStore(brokenDb())
     await store.getState().addXp(10)
     await store.getState().addXp(5)
-    await store.getState().updateStats({ streakCurrent: 1 })
-    expect(store.getState()).toMatchObject({ xpTotal: 15, streakCurrent: 1, hydrated: true })
+    await store.getState().recordActivity(new Date(2026, 11, 16).getTime())
+    expect(store.getState()).toMatchObject({
+      xpTotal: 15,
+      streakCurrent: 1,
+      activeDays: ['2026-12-16'],
+      hydrated: true,
+    })
   })
 })
 

@@ -228,3 +228,22 @@ export async function getSettings(database: AppDB = defaultDb): Promise<Settings
   }
   return settings
 }
+
+// ---------- Active days (streak calendar) ----------
+
+/** Practised days, 'YYYY-MM-DD', oldest first. */
+export async function listActiveDays(database: AppDB = defaultDb): Promise<string[]> {
+  return (await database.activeDays.orderBy('date').primaryKeys()) as string[]
+}
+
+/** Marks a day as practised and saves the streak numbers in one transaction. */
+export async function saveActivity(
+  date: string,
+  stats: Partial<StatsMap>,
+  database: AppDB = defaultDb,
+): Promise<void> {
+  await database.transaction('rw', database.activeDays, database.stats, async () => {
+    await database.activeDays.put({ date })
+    await setStats(stats, database)
+  })
+}

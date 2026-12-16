@@ -1,17 +1,26 @@
 /**
- * E5-02 — XP and streak (Zustand), hydrated from Dexie and written through.
- * The streak rules themselves arrive in E5-04; this store only keeps the numbers.
+ * E5-02 / E5-04 — XP, streak and practised days (Zustand), hydrated from Dexie and
+ * written through. Streak rules are in ./streak.
  */
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
 import { db as defaultDb, DEFAULT_STATS, type AppDB, type StatsMap } from '@/db/db'
 import * as repo from '@/db/repo'
+import { localDateKey } from '@/lib/localDate'
+import { applyActivity, type StreakUpdate } from './streak'
 
 export interface StatsState extends StatsMap {
   hydrated: boolean
+  /** Practised days, 'YYYY-MM-DD', oldest first. */
+  activeDays: string[]
   hydrate(): Promise<void>
+  /**
+   * A lesson or mic exercise was completed at `at` (default now): counts that local
+   * day for the streak. Same-day repeats change nothing.
+   */
+  recordActivity(at?: number): Promise<StreakUpdate>
   /** Adds XP (negative ignored); resolves with the new total. */
   addXp(amount: number): Promise<number>
-  /** Saves streak and day fields together (E5-04 computes them). */
+  /** Saves stats fields directly (import, reset, tests). */
   updateStats(patch: Partial<StatsMap>): Promise<void>
 }
 
@@ -22,11 +31,11 @@ export function createStatsStore(database: AppDB = defaultDb): StatsStore {
   return create<StatsState>()((set, get) => ({
     ...DEFAULT_STATS,
     hydrated: false,
+    activeDays: [],
 
     hydrate() {
-      hydration ??= repo
-        .getStats(database)
-        .then((stats) => set({ ...stats, hydrated: true }))
+      hydration ??= Promise.all([repo.getStats(database), repo.listActiveDays(database)])
+        .then(([stats, activeDays]) => set({ ...stats, activeDays, hydrated: true }))
         .catch((error: unknown) => {
           console.warn('Stats not loaded from IndexedDB', error)
           set({ hydrated: true })
@@ -46,6 +55,25 @@ export function createStatsStore(database: AppDB = defaultDb): StatsStore {
       }
       set({ xpTotal: total })
       return total
+    },
+
+    async recordActivity(at = Date.now()) {
+      await get().hydrate()
+      const today = localDateKey(at)
+      const update = applyActivity(get(), today)
+      if (!update.increased) return update
+      const { streakCurrent, streakBest, lastActiveDate } = update
+      const patch = { streakCurrent, streakBest, lastActiveDate }
+      set((s) => ({
+        ...patch,
+        activeDays: s.activeDays.includes(today) ? s.activeDays : [...s.activeDays, today].sort(),
+      }))
+      try {
+        await repo.saveActivity(today, patch, database)
+      } catch (error) {
+        console.warn('Streak not saved to IndexedDB', error)
+      }
+      return update
     },
 
     async updateStats(patch) {

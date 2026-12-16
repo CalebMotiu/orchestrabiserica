@@ -1,7 +1,14 @@
 import 'fake-indexeddb/auto'
 import { Dexie } from 'dexie'
 import { createDb, DB_NAME, SCHEMA_VERSION, SCHEMA_VERSIONS, type AppDB } from './db'
-import { addXp, awardBadge, getStats, listBadges, recordLessonAttempt } from './repo'
+import {
+  addXp,
+  awardBadge,
+  getStats,
+  listActiveDays,
+  listBadges,
+  recordLessonAttempt,
+} from './repo'
 
 let counter = 0
 const openDbs: Dexie[] = []
@@ -22,13 +29,9 @@ describe('schema', () => {
     const db = track(createDb(freshName()))
     await db.open()
     expect(db.verno).toBe(SCHEMA_VERSION)
-    expect(db.tables.map((t) => t.name).sort()).toEqual([
-      'badges',
-      'exerciseResults',
-      'lessonProgress',
-      'settings',
-      'stats',
-    ])
+    expect(db.tables.map((t) => t.name).sort()).toEqual(
+      ['badges', 'exerciseResults', 'lessonProgress', 'activeDays', 'settings', 'stats'].sort(),
+    )
   })
 
   it('versions are strictly increasing', () => {
@@ -119,6 +122,37 @@ describe('migration', () => {
       .toArray()
     expect(byInstrument).toHaveLength(1)
     expect(byInstrument[0]).toMatchObject({ lessonId: 'M2', accuracy: 0.8 })
+  })
+
+  it('v1 → v2 back-fills practised days from existing data', async () => {
+    const name = freshName()
+    const v1 = SCHEMA_VERSIONS[0]!
+    const old = track(new Dexie(name))
+    old.version(v1.version).stores(v1.stores)
+    await old.table('stats').put({ key: 'lastActiveDate', value: '2026-12-10' })
+    await old.table('exerciseResults').add({
+      lessonId: 'M1',
+      exerciseId: 'mic',
+      stars: 2,
+      accuracy: 0.8,
+      createdAt: new Date(2026, 11, 8, 12).getTime(),
+    })
+    await old.table('lessonProgress').bulkPut([
+      {
+        instrument: 'mandolin',
+        lessonId: 'M1',
+        bestStars: 2,
+        attempts: 1,
+        completedAt: new Date(2026, 11, 9, 12).getTime(),
+      },
+      { instrument: 'mandolin', lessonId: 'M2', bestStars: 0, attempts: 1, completedAt: null },
+    ])
+    old.close()
+
+    const db = track(createDb(name))
+    await db.open()
+    expect(db.verno).toBeGreaterThanOrEqual(2)
+    expect(await listActiveDays(db)).toEqual(['2026-12-08', '2026-12-09', '2026-12-10'])
   })
 
   it('opens a database created by raw IndexedDB at version 1', async () => {

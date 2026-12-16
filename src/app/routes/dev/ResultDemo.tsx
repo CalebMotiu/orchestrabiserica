@@ -14,12 +14,22 @@ import { ResultScreen } from '@/features/progress/ResultScreen'
 import { useBestStars } from '@/features/progress/progressStore'
 import { lessonStars, lessonXp, resultAccuracy } from '@/features/progress/scoring'
 import { useStatsStore } from '@/features/progress/statsStore'
+import { applyActivity } from '@/features/progress/streak'
+import { addDays, dateParts, localDateKey, type DateKey } from '@/lib/localDate'
+import { useToday } from '@/lib/useToday'
 import { ro } from '@/i18n/ro'
 
 type Fretted = 'mandolin' | 'guitar'
 
+/** 12:00 local time on a day. */
+function noonOf(key: DateKey): number {
+  const { year, month, day } = dateParts(key)
+  return new Date(year, month, day, 12).getTime()
+}
+
 export function Component() {
   const navigate = useNavigate()
+  const today = useToday()
   const [instrument, setInstrument] = useState<Fretted>('mandolin')
   const [lessonId, setLessonId] = useState('M1')
   const [hasMic, setHasMic] = useState(true)
@@ -27,9 +37,12 @@ export function Component() {
   const [micAccuracy, setMicAccuracy] = useState(95)
   const [interactive, setInteractive] = useState(100)
   const [tip, setTip] = useState('')
+  /** Shifts the simulated finish time by whole days, to test the streak. */
+  const [dayOffset, setDayOffset] = useState(0)
   const [result, setResult] = useState<LessonResult | null>(null)
   const best = useBestStars(instrument, lessonId)
-  const xpTotal = useStatsStore((s) => s.xpTotal)
+  const stats = useStatsStore()
+  const xpTotal = stats.xpTotal
 
   const input = {
     instrument,
@@ -37,6 +50,7 @@ export function Component() {
     micStars: hasMic ? micStars : null,
     micAccuracy: hasMic ? micAccuracy / 100 : null,
     interactiveAccuracy: interactive / 100,
+    at: noonOf(addDays(today, dayOffset)),
   }
 
   const finish = async () => setResult(await finishLesson(input))
@@ -53,6 +67,7 @@ export function Component() {
       firstCompletion: best === 0,
       xp: lessonXp(stars, best),
       accuracy: resultAccuracy(input.interactiveAccuracy, input.micAccuracy),
+      streak: { ...applyActivity(stats, localDateKey(input.at)), increased: false },
     })
   }
 
@@ -154,6 +169,22 @@ export function Component() {
             onChange={(e) => setInteractive(Number(e.target.value))}
           />
         </label>
+        <label className={field}>
+          Finish date offset (days, +1 = tomorrow)
+          <input
+            className={input_}
+            type="number"
+            value={dayOffset}
+            onChange={(e) => setDayOffset(Number(e.target.value))}
+          />
+        </label>
+        <p className="text-small text-ink-muted">
+          Finishes on {localDateKey(input.at)} · streak {stats.streakCurrent} (best{' '}
+          {stats.streakBest}, last {stats.lastActiveDate ?? '—'}) ·{' '}
+          <Link to="/streak" className="text-primary underline">
+            streak screen
+          </Link>
+        </p>
         <label className={field}>
           Tip (optional)
           <input className={input_} value={tip} onChange={(e) => setTip(e.target.value)} />

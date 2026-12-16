@@ -74,6 +74,7 @@ export function ResultScreen({
   if (result.improved && result.previousBest > 0) notes.push(ro.result.newBest)
   if (result.bestStars > result.stars) notes.push(ro.result.keptBest(result.bestStars))
   if (result.xp.bonus > 0) notes.push(ro.result.firstThreeStarsBonus(result.xp.bonus))
+  if (result.streak.milestone) notes.push(ro.result.streakMilestone(result.streak.milestone))
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-36">

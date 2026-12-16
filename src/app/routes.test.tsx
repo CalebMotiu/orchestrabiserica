@@ -38,7 +38,7 @@ describe('routing', () => {
     }
   })
 
-  it('opens a lesson map from the home card and badges from the streak chip', async () => {
+  it('opens a lesson map from the home card and the streak screen from the streak chip', async () => {
     const user = userEvent.setup()
     const { router } = renderRoute('/')
     await user.click(await screen.findByRole('link', { name: /Mandolină/ }))
@@ -48,7 +48,8 @@ describe('routing', () => {
     expect(router.state.location.pathname).toBe('/instrument/mandolin')
 
     await user.click(screen.getByRole('link', { name: ro.rewards.streakLabel(0) }))
-    expect(await screen.findByRole('heading', { name: ro.pages.badges })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: ro.streak.title })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/streak')
   })
 
   it.each([

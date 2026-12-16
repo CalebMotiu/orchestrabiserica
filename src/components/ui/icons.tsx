@@ -125,3 +125,13 @@ export const TargetIcon = (p: IconProps) => (
     <circle cx="12" cy="12" r="1.5" fill="currentColor" />
   </svg>
 )
+export const TrophyIcon = (p: IconProps) => (
+  <svg {...base(p)} fill="currentColor" stroke="none">
+    <path d="M7 3h10v2h3v2a5 5 0 0 1-4.4 5A5 5 0 0 1 13 15v3h3v3H8v-3h3v-3a5 5 0 0 1-2.6-3A5 5 0 0 1 4 7V5h3V3Zm0 4H6a3 3 0 0 0 1.2 2.4C7.1 8.6 7 7.8 7 7Zm10 0c0 .8-.1 1.6-.2 2.4A3 3 0 0 0 18 7h-1Z" />
+  </svg>
+)
+export const ChevronLeftIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M15 5l-7 7 7 7" />
+  </svg>
+)

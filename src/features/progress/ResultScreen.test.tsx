@@ -18,6 +18,7 @@ function result(over: Partial<LessonResult> = {}): LessonResult {
     firstCompletion: previousBest === 0,
     xp: lessonXp(stars, previousBest),
     accuracy: 0.96,
+    streak: { streakCurrent: 1, streakBest: 1, lastActiveDate: '2026-12-16', increased: true },
     ...over,
   }
 }
@@ -87,4 +88,19 @@ it('Repetă and Continuă call their handlers', async () => {
   await user.click(screen.getByRole('button', { name: ro.result.continue }))
   expect(onRepeat).toHaveBeenCalledTimes(1)
   expect(onContinue).toHaveBeenCalledTimes(1)
+})
+
+it('announces a streak milestone', () => {
+  show(
+    result({
+      streak: {
+        streakCurrent: 7,
+        streakBest: 7,
+        lastActiveDate: '2026-12-16',
+        increased: true,
+        milestone: 7,
+      },
+    }),
+  )
+  expect(screen.getByText(ro.result.streakMilestone(7))).toBeInTheDocument()
 })

@@ -26,6 +26,29 @@ export function plural(n: number, one: string, few: string): string {
   return `${num} de ${few}`
 }
 
+const MONTHS = [
+  'ianuarie',
+  'februarie',
+  'martie',
+  'aprilie',
+  'mai',
+  'iunie',
+  'iulie',
+  'august',
+  'septembrie',
+  'octombrie',
+  'noiembrie',
+  'decembrie',
+] as const
+
+const WEEKDAYS = ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'] as const
+
+/** Day of month and month index (0–11). */
+interface DayMonth {
+  day: number
+  month: number
+}
+
 export const ro = {
   app: {
     name: 'OrchestraBiserica',
@@ -113,11 +136,51 @@ export const ro = {
     accuracy: 'Acuratețe',
     percent: (ratio: number) => `${Math.round(ratio * 100)}%`,
     newBest: 'Record nou pentru lecția asta!',
+    streakMilestone: (n: number) => `Seria ta: ${plural(n, 'zi', 'zile')} la rând!`,
     keptBest: (stars: number) => `Cel mai bun rezultat rămâne ${plural(stars, 'stea', 'stele')}.`,
     firstThreeStarsBonus: (xp: number) => `+${formatNumber(xp)} XP bonus: prima dată cu 3 stele`,
     tip: (text: string) => `Sfat: ${text}`,
     repeat: 'Repetă',
     continue: 'Continuă',
+  },
+  streak: {
+    title: 'Seria ta',
+    /** The words after the big number: "zi la rând", "zile la rând", "de zile la rând". */
+    daysInARow: (n: number) => `${plural(n, 'zi', 'zile').replace(/^\S+ /, '')} la rând`,
+    message: {
+      activeToday: 'Ai exersat și azi. Flacăra arde până mâine seară.',
+      atRisk: 'Cântă azi ca să păstrezi seria!',
+      none: 'Termină o lecție azi ca să aprinzi flacăra.',
+    },
+    current: 'Seria de acum',
+    best: 'Cea mai lungă',
+    thisWeek: 'Săptămâna asta',
+    weekdaysShort: ['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'],
+    months: MONTHS,
+    /** "7–13 decembrie", or "29 decembrie – 4 ianuarie" across months. */
+    weekRange: (from: DayMonth, to: DayMonth) =>
+      from.month === to.month
+        ? `${from.day}–${to.day} ${MONTHS[to.month]}`
+        : `${from.day} ${MONTHS[from.month]} – ${to.day} ${MONTHS[to.month]}`,
+    dayLabel: (weekday: number, d: DayMonth, state: string) =>
+      `${WEEKDAYS[weekday]} ${d.day} ${MONTHS[d.month]}: ${state}`,
+    dayState: {
+      practised: 'ai exersat',
+      missed: 'fără exercițiu',
+      today: 'azi, încă nu ai exersat',
+      future: 'urmează',
+    },
+    celebrate: {
+      title: (n: number) => `Felicitări! ${plural(n, 'zi', 'zile')} la rând!`,
+      /** One line per milestone (STREAK_MILESTONES). */
+      message: {
+        3: 'Trei zile la rând. Ai prins ritmul!',
+        7: 'O săptămână întreagă. Ești pe drumul cel bun!',
+        14: 'Două săptămâni fără pauză. Mâinile tale învață!',
+        30: 'O lună întreagă! Ești un adevărat muzician.',
+      } as Partial<Record<number, string>>,
+    },
+    badgesLink: 'Vezi insignele',
   },
   mascot: {
     name: 'Figaro',
