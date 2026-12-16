@@ -135,3 +135,29 @@ export const ChevronLeftIcon = (p: IconProps) => (
     <path d="M15 5l-7 7 7 7" />
   </svg>
 )
+export const NoteIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M9 18V5l10-2v12" />
+    <circle cx="6.5" cy="18" r="2.5" fill="currentColor" />
+    <circle cx="16.5" cy="15" r="2.5" fill="currentColor" />
+  </svg>
+)
+export const ChordIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="5" y="3" width="14" height="18" rx="1.5" />
+    <path d="M9.5 3v18M14.5 3v18M5 9h14M5 15h14" />
+    <circle cx="9.5" cy="12" r="1.6" fill="currentColor" />
+    <circle cx="14.5" cy="6" r="1.6" fill="currentColor" />
+  </svg>
+)
+export const WaveIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M2 12c1.5-4 3-4 4.5 0s3 4 4.5 0 3-4 4.5 0 3 4 4.5 0 1.5-2 2-2" />
+  </svg>
+)
+export const LockIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+)

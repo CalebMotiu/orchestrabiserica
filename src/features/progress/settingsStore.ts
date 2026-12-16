@@ -20,6 +20,8 @@ import * as repo from '@/db/repo'
 export interface SettingsState extends SettingsMap {
   hydrated: boolean
   hydrate(): Promise<void>
+  /** Re-reads the database (after import or reset). */
+  reload(): Promise<void>
   setVolume(volume: number): Promise<void>
   setMetronomeSound(sound: MetronomeSound): Promise<void>
   setMicSensitivity(sensitivity: number): Promise<void>
@@ -63,6 +65,11 @@ export function createSettingsStore(
           })
           .then(() => effects.applyVolume(get().volume))
         return hydration
+      },
+
+      reload() {
+        hydration = undefined
+        return get().hydrate()
       },
 
       setVolume: (volume) => save('volume', clampProgress(volume)),

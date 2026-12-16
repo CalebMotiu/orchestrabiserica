@@ -21,7 +21,8 @@ if (import.meta.env.DEV) {
     import('@/features/progress/progressStore'),
     import('@/features/progress/statsStore'),
     import('@/features/progress/settingsStore'),
-  ]).then(([repo, progress, stats, settings]) => {
+    import('@/features/progress/badgesStore'),
+  ]).then(([repo, progress, stats, settings, badges]) => {
     Object.assign(globalThis, {
       orchestraDb: {
         db,
@@ -30,6 +31,7 @@ if (import.meta.env.DEV) {
           progress: progress.useProgressStore,
           stats: stats.useStatsStore,
           settings: settings.useSettingsStore,
+          badges: badges.useBadgesStore,
         },
       },
     })

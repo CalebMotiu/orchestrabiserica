@@ -19,6 +19,7 @@ function result(over: Partial<LessonResult> = {}): LessonResult {
     xp: lessonXp(stars, previousBest),
     accuracy: 0.96,
     streak: { streakCurrent: 1, streakBest: 1, lastActiveDate: '2026-12-16', increased: true },
+    newBadges: [],
     ...over,
   }
 }

@@ -24,11 +24,11 @@ export const routes: RouteObject[] = [
           { path: 'scores/:id', lazy: () => import('./routes/Score') },
           { path: 'tuner', lazy: () => import('./routes/Tuner') },
           { path: 'settings', lazy: () => import('./routes/Settings') },
-          { path: 'badges', lazy: () => import('./routes/Badges') },
         ],
       },
       { path: 'lesson/:instrument/:lessonId', lazy: () => import('./routes/Lesson') },
       { path: 'streak', lazy: () => import('./routes/Streak') },
+      { path: 'badges', lazy: () => import('./routes/Badges') },
       { path: 'projection/:id', lazy: () => import('./routes/Projection') },
       // The component galleries exist only in development builds (tree-shaken in production).
       ...(import.meta.env.DEV

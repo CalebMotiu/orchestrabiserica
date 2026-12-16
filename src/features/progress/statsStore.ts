@@ -13,6 +13,8 @@ export interface StatsState extends StatsMap {
   /** Practised days, 'YYYY-MM-DD', oldest first. */
   activeDays: string[]
   hydrate(): Promise<void>
+  /** Re-reads the database (after import or reset). */
+  reload(): Promise<void>
   /**
    * A lesson or mic exercise was completed at `at` (default now): counts that local
    * day for the streak. Same-day repeats change nothing.
@@ -41,6 +43,11 @@ export function createStatsStore(database: AppDB = defaultDb): StatsStore {
           set({ hydrated: true })
         })
       return hydration
+    },
+
+    reload() {
+      hydration = undefined
+      return get().hydrate()
     },
 
     async addXp(amount) {

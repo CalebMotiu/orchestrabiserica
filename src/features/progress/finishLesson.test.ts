@@ -4,6 +4,7 @@ import * as repo from '@/db/repo'
 import { finishLesson, type FinishStores } from './finishLesson'
 import { bestStarsOf, createProgressStore } from './progressStore'
 import { createStatsStore } from './statsStore'
+import { createBadgesStore } from './badgesStore'
 
 let db: AppDB
 let stores: FinishStores
@@ -11,7 +12,11 @@ let counter = 0
 
 beforeEach(async () => {
   db = createDb(`finish-test-${++counter}`)
-  stores = { progress: createProgressStore(db), stats: createStatsStore(db) }
+  stores = {
+    progress: createProgressStore(db),
+    stats: createStatsStore(db),
+    badges: createBadgesStore(db),
+  }
   await Promise.all([stores.progress.getState().hydrate(), stores.stats.getState().hydrate()])
 })
 
@@ -78,4 +83,21 @@ it('a finished lesson counts the day for the streak', async () => {
   const third = await finishLesson({ ...M1, interactiveAccuracy: 1, at: wednesday }, stores)
   expect(third.streak).toMatchObject({ streakCurrent: 3, milestone: 3 })
   expect(await repo.getStats(db)).toMatchObject({ streakCurrent: 3, lastActiveDate: '2026-12-16' })
+})
+
+it('awards badges once and reports them in the result', async () => {
+  const first = await finishLesson({ ...M1, interactiveAccuracy: 1 }, stores)
+  expect(first.newBadges).toEqual(['prima-lectie'])
+  const again = await finishLesson({ ...M1, interactiveAccuracy: 1 }, stores)
+  expect(again.newBadges).toEqual([])
+  const chord = await finishLesson(
+    { instrument: 'guitar', lessonId: 'C4', interactiveAccuracy: 1 },
+    stores,
+  )
+  expect(chord.newBadges).toEqual(['primul-acord'])
+  expect((await repo.listBadges(db)).map((b) => b.id).sort()).toEqual([
+    'prima-lectie',
+    'primul-acord',
+  ])
+  expect(stores.badges.getState().toasts).toEqual(['prima-lectie', 'primul-acord'])
 })

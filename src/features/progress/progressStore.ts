@@ -29,6 +29,8 @@ export interface ProgressState {
   lessons: Partial<Record<LessonKey, LessonProgress>>
   /** Loads from the database once; later calls return the same promise. */
   hydrate(): Promise<void>
+  /** Re-reads the database (after import or reset). */
+  reload(): Promise<void>
   recordLessonAttempt(attempt: repo.LessonAttempt): Promise<repo.LessonAttemptOutcome>
 }
 
@@ -53,6 +55,11 @@ export function createProgressStore(database: AppDB = defaultDb): ProgressStore 
           set({ hydrated: true })
         })
       return hydration
+    },
+
+    reload() {
+      hydration = undefined
+      return get().hydrate()
     },
 
     async recordLessonAttempt(attempt) {

@@ -1,6 +1,6 @@
 /**
  * E5-03 — What happens when a lesson ends: score it, save the attempt (best stars
- * kept), add the XP and count the day for the streak. The result screen shows the returned LessonResult.
+ * kept), add the XP and count the day for the streak, and award badges. The result screen shows the returned LessonResult.
  */
 import type { Stars } from '@/db/db'
 import type { InstrumentId } from '@/i18n/ro'
@@ -8,6 +8,8 @@ import { useProgressStore, type ProgressStore } from './progressStore'
 import { lessonStars, lessonXp, resultAccuracy, type XpBreakdown } from './scoring'
 import { useStatsStore, type StatsStore } from './statsStore'
 import type { StreakUpdate } from './streak'
+import type { BadgeId } from './badges'
+import { useBadgesStore, type BadgesStore } from './badgesStore'
 
 export interface FinishedLesson {
   instrument: InstrumentId
@@ -37,16 +39,23 @@ export interface LessonResult {
   accuracy: number
   /** Streak after this lesson (a finished lesson counts the day). */
   streak: StreakUpdate
+  /** Badges earned by this play-through (each only ever once). */
+  newBadges: BadgeId[]
 }
 
 export interface FinishStores {
   progress: ProgressStore
   stats: StatsStore
+  badges: BadgesStore
 }
 
 export async function finishLesson(
   input: FinishedLesson,
-  stores: FinishStores = { progress: useProgressStore, stats: useStatsStore },
+  stores: FinishStores = {
+    progress: useProgressStore,
+    stats: useStatsStore,
+    badges: useBadgesStore,
+  },
 ): Promise<LessonResult> {
   const stars = lessonStars(input)
   const outcome = await stores.progress.getState().recordLessonAttempt({
@@ -58,6 +67,12 @@ export async function finishLesson(
   const xp = lessonXp(stars, outcome.previousBest)
   await stores.stats.getState().addXp(xp.total)
   const streak = await stores.stats.getState().recordActivity(input.at)
+  const newBadges = await stores.badges
+    .getState()
+    .check(
+      { streakBest: streak.streakBest, lessons: stores.progress.getState().lessons },
+      { at: input.at },
+    )
   return {
     instrument: input.instrument,
     lessonId: input.lessonId,
@@ -69,5 +84,6 @@ export async function finishLesson(
     xp,
     accuracy: resultAccuracy(input.interactiveAccuracy, input.micAccuracy),
     streak,
+    newBadges,
   }
 }

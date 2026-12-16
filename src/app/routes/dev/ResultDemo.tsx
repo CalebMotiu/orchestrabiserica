@@ -68,6 +68,7 @@ export function Component() {
       xp: lessonXp(stars, best),
       accuracy: resultAccuracy(input.interactiveAccuracy, input.micAccuracy),
       streak: { ...applyActivity(stats, localDateKey(input.at)), increased: false },
+      newBadges: [],
     })
   }
 

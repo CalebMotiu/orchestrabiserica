@@ -41,6 +41,21 @@ const MONTHS = [
   'decembrie',
 ] as const
 
+const SHORT_MONTHS = [
+  'ian.',
+  'feb.',
+  'mar.',
+  'apr.',
+  'mai',
+  'iun.',
+  'iul.',
+  'aug.',
+  'sept.',
+  'oct.',
+  'nov.',
+  'dec.',
+] as const
+
 const WEEKDAYS = ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'] as const
 
 /** Day of month and month index (0–11). */
@@ -181,6 +196,47 @@ export const ro = {
       } as Partial<Record<number, string>>,
     },
     badgesLink: 'Vezi insignele',
+  },
+  badges: {
+    title: 'Insigne',
+    summaryCount: (earned: number, total: number) => `${earned} din ${total}`,
+    summaryText: 'insigne câștigate.',
+    next: (name: string) => `Următoarea: ${name}.`,
+    allEarned: 'Le ai pe toate. Bravo!',
+    allHeading: 'Toate insignele',
+    earnedOn: (date: string) => `Câștigată ${date}`,
+    today: 'azi',
+    yesterday: 'ieri',
+    shortDate: (day: number, month: number) => `${day} ${SHORT_MONTHS[month]}`,
+    locked: 'încă necâștigată',
+    toast: (name: string) => `Insignă nouă: ${name}!`,
+    toastAction: 'Vezi',
+    names: {
+      'prima-lectie': 'Prima lecție',
+      'primul-acord': 'Primul acord',
+      'prima-melodie': 'Prima melodie',
+      'serie-3': '3 zile la rând',
+      'serie-7': '7 zile la rând',
+      'serie-30': '30 de zile la rând',
+      'unitate-3-stele': 'Unitate cu 3 stele',
+      'cititor-de-note': 'Cititor de note',
+      'maestrul-tremolo': 'Maestrul tremolo-ului',
+      mandolinist: 'Mandolinist',
+      chitarist: 'Chitarist',
+    },
+    hints: {
+      'prima-lectie': 'Termină prima lecție',
+      'primul-acord': 'Cântă acordul Em la chitară',
+      'prima-melodie': 'Cântă prima melodie',
+      'serie-3': 'Exersează 3 zile la rând',
+      'serie-7': 'Exersează 7 zile la rând',
+      'serie-30': 'Exersează 30 de zile la rând',
+      'unitate-3-stele': 'Trei stele la toate lecțiile unei unități',
+      'cititor-de-note': 'Cel puțin 2 stele la toate lecțiile de citit note',
+      'maestrul-tremolo': 'Trei stele la lecția de tremolo liber',
+      mandolinist: 'Treci examenul de mandolină',
+      chitarist: 'Treci examenul de chitară',
+    },
   },
   mascot: {
     name: 'Figaro',
