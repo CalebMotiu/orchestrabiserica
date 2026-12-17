@@ -56,25 +56,27 @@ describe('routing', () => {
     ['/scores/imn-1', ro.pages.score],
     ['/badges', ro.pages.badges],
     ['/projection/imn-1', ro.pages.projection],
-    ['/lesson/guitar/C1', `${ro.pages.lesson} C1`],
   ])('renders %s', async (path, heading) => {
     renderRoute(path)
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
   })
 
-  it('hides the bottom navigation on full-screen lesson and projection routes', async () => {
-    renderRoute('/lesson/mandolin/M1')
+  it('hides the bottom navigation on full-screen projection routes', async () => {
+    renderRoute('/projection/imn-1')
     await screen.findByRole('heading', { level: 1 })
     expect(screen.queryByRole('navigation', { name: ro.nav.label })).not.toBeInTheDocument()
   })
 
-  it.each(['/nu-exista', '/instrument/banjo', '/instrument/piano', '/lesson/piano/P1'])(
-    'shows not-found for %s',
-    async (path) => {
-      renderRoute(path)
-      expect(await screen.findByRole('heading', { name: ro.notFound.title })).toBeInTheDocument()
-    },
-  )
+  it.each([
+    '/nu-exista',
+    '/instrument/banjo',
+    '/instrument/piano',
+    '/lesson/piano/P1',
+    '/lesson/mandolin/M1', // no lesson files yet (E8)
+  ])('shows not-found for %s', async (path) => {
+    renderRoute(path)
+    expect(await screen.findByRole('heading', { name: ro.notFound.title })).toBeInTheDocument()
+  })
 
   it('serves the /dev/ui gallery in development', async () => {
     renderRoute('/dev/ui')

@@ -101,3 +101,33 @@ it('awards badges once and reports them in the result', async () => {
   ])
   expect(stores.badges.getState().toasts).toEqual(['prima-lectie', 'primul-acord'])
 })
+
+it('saves per-step exercise results with the lesson', async () => {
+  await finishLesson(
+    {
+      ...M1,
+      interactiveAccuracy: 0.5,
+      at: 1000,
+      exercises: [
+        { exerciseId: 'm1-quiz', stars: 3, accuracy: 1 },
+        { exerciseId: 'M1-4', stars: 0, accuracy: 0 },
+      ],
+    },
+    { ...stores, saveExercise: (r) => repo.addExerciseResult(r, db) },
+  )
+  expect(await repo.listExerciseResults('M1', db)).toEqual([
+    expect.objectContaining({ exerciseId: 'm1-quiz', stars: 3, accuracy: 1, createdAt: 1000 }),
+    expect.objectContaining({ exerciseId: 'M1-4', stars: 0, accuracy: 0, createdAt: 1000 }),
+  ])
+})
+
+it('still finishes when exercise results cannot be saved', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const r = await finishLesson(
+    { ...M1, interactiveAccuracy: 1, exercises: [{ exerciseId: 'x', stars: 3, accuracy: 1 }] },
+    { ...stores, saveExercise: () => Promise.reject(new Error('quota')) },
+  )
+  expect(r.stars).toBe(3)
+  expect(warn).toHaveBeenCalled()
+  warn.mockRestore()
+})

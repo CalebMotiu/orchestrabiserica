@@ -8,6 +8,12 @@ import { hydrateStores } from './hydrate'
 import { useProgressStore } from './progressStore'
 import { useStatsStore } from './statsStore'
 
+vi.mock('@/features/lessons/loader', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/lessons/loader')>()
+  const { fixtureImporters } = await import('@/test/courseFixtures')
+  return { ...actual, contentLoader: actual.createContentLoader(fixtureImporters) }
+})
+
 /**
  * Acceptance for E5-02: finishing a lesson updates the home cards, the top bar
  * and the lesson map without a reload, using the app's real stores and database.
@@ -47,10 +53,12 @@ it('home shows hydrated progress and updates live after a lesson', async () => {
   expect(screen.getByText(ro.rewards.xp(65))).toBeInTheDocument()
 })
 
-it('lesson map totals update live', async () => {
+it('lesson map stars update live', async () => {
   renderRoute('/instrument/guitar')
-  const totals = await screen.findByTestId('map-totals')
-  expect(totals).toHaveTextContent(ro.home.lessonsProgress(0, 45))
+  const unit = await screen.findByRole('region', { name: 'Unitatea de test 1' })
+  expect(unit).toHaveTextContent(ro.lessonMap.unitStats(5, 0, 15))
+  const c1 = within(unit).getByRole('button', { name: /Lecția 1:/ })
+  expect(c1).toHaveAttribute('data-status', 'next')
 
   await act(async () => {
     await useProgressStore
@@ -58,8 +66,7 @@ it('lesson map totals update live', async () => {
       .recordLessonAttempt({ instrument: 'guitar', lessonId: 'C1', stars: 1 })
   })
 
-  expect(screen.getByTestId('map-totals')).toHaveTextContent(ro.home.lessonsProgress(1, 45))
-  expect(
-    within(screen.getByTestId('map-totals')).getByLabelText(ro.home.starsLabel(1)),
-  ).toBeInTheDocument()
+  expect(unit).toHaveTextContent(ro.lessonMap.unitStats(5, 1, 15))
+  expect(c1).toHaveAttribute('data-status', 'done')
+  expect(c1).toHaveAccessibleName(ro.lessonMap.node(1, 'Titlu C1', 1))
 })

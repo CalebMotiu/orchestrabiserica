@@ -1,34 +1,64 @@
-import { Link, useParams } from 'react-router'
+import { useLoaderData, useLocation, useNavigate, type LoaderFunctionArgs } from 'react-router'
 import { getInstrument } from '@/content/instruments'
-import { CloseIcon } from '@/components/ui/icons'
-import { ProgressBar } from '@/components/ui/ProgressBar'
-import { ro } from '@/i18n/ro'
-import { MetronomePanel } from '@/features/metronome/MetronomePanel'
-import { PlaceholderPage } from './PlaceholderPage'
+import { contentLoader, type LessonLocation } from '@/features/lessons/loader'
+import { LessonPlayer } from '@/features/lessons/player/LessonPlayer'
+import type { StepRegistry } from '@/features/lessons/player/registry'
+import { validateUnit } from '@/features/lessons/schema'
+import type { InstrumentId } from '@/i18n/ro'
 import { Component as NotFound } from './NotFound'
 
-/** Full-screen lesson frame (no bottom nav). The player itself is built in E6. */
+interface LessonData extends LessonLocation {
+  instrument: InstrumentId
+  /** Development demo only: stub step components. */
+  steps?: StepRegistry
+}
+
+/** Development only: ?demo plays the curriculum outline with stub steps. */
+async function demoLesson(instrument: InstrumentId, lessonId: string): Promise<LessonData | null> {
+  const [{ demoUnits }, { STUB_STEPS }] = await Promise.all([
+    import('./dev/lessonMapDemo'),
+    import('./dev/stubSteps'),
+  ])
+  const units = demoUnits(instrument).map((u) => validateUnit(u, 'demo'))
+  const lessons = units.flatMap((unit) => unit.lessons.map((lesson) => ({ unit, lesson })))
+  const index = lessons.findIndex((l) => l.lesson.id === lessonId)
+  const found = lessons[index]
+  if (!found) return null
+  return { instrument, ...found, nextLessonId: lessons[index + 1]?.lesson.id, steps: STUB_STEPS }
+}
+
+/** Loads (and validates) the lesson's unit; null for an unknown instrument or lesson. */
+export async function loader({ params, request }: LoaderFunctionArgs): Promise<LessonData | null> {
+  const info = getInstrument(params.instrument)
+  if (!info || info.status !== 'active' || !params.lessonId) return null
+  if (import.meta.env.DEV && new URL(request.url).searchParams.has('demo')) {
+    return demoLesson(info.id, params.lessonId)
+  }
+  const found = await contentLoader.loadLesson(info.id, params.lessonId)
+  return found ? { instrument: info.id, ...found } : null
+}
+
+/** Full-screen lesson (no bottom nav). */
 export function Component() {
-  const { instrument: instrumentId, lessonId } = useParams()
-  const instrument = getInstrument(instrumentId)
-  if (!instrument || instrument.status !== 'active') return <NotFound />
+  const data = useLoaderData<typeof loader>()
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  if (!data) return <NotFound />
+  const { instrument, lesson, nextLessonId, steps } = data
+  const map = { pathname: `/instrument/${instrument}`, search }
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-      <div className="flex items-center gap-3">
-        <Link
-          to={`/instrument/${instrument.id}`}
-          aria-label={ro.common.close}
-          className="flex size-tap items-center justify-center rounded-pill text-ink-muted"
-        >
-          <CloseIcon />
-        </Link>
-        <ProgressBar value={0} tone={instrument.id === 'mandolin' ? 'mandolin' : 'guitar'} />
-      </div>
-      <PlaceholderPage
-        title={`${ro.pages.lesson} ${lessonId ?? ''}`}
-        subtitle={ro.instruments[instrument.id]}
-      />
-      <MetronomePanel />
-    </div>
+    <LessonPlayer
+      // A new lesson (after "Continuă") starts from scratch.
+      key={`${instrument}:${lesson.id}`}
+      instrument={instrument}
+      lesson={lesson}
+      steps={steps}
+      exitTo={() => void navigate(map)}
+      continueTo={() =>
+        void navigate(
+          nextLessonId ? { pathname: `/lesson/${instrument}/${nextLessonId}`, search } : map,
+        )
+      }
+    />
   )
 }

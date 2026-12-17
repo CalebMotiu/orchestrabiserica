@@ -366,6 +366,58 @@ export const ro = {
     label: (symbol: string, baseFret: number) =>
       baseFret > 1 ? `Acordul ${symbol}, de la tasta ${baseFret}` : `Acordul ${symbol}`,
   },
+  lessonMap: {
+    unit: (n: number) => `Unitatea ${n}`,
+    lastUnit: 'Ultima',
+    unitStats: (lessons: number, stars: number, maxStars: number) =>
+      `${plural(lessons, 'lecție', 'lecții')} · ${formatNumber(stars)} din ${plural(maxStars, 'stea', 'stele')}`,
+    next: 'Urmează',
+    lessonEyebrow: (n: number, instrument: string) => `Lecția ${n} · ${instrument}`,
+    node: (n: number, title: string, stars: number) =>
+      `Lecția ${n}: ${title}, ${stars} din 3 stele`,
+    kind: { normal: '', recap: 'Recapitulare', exam: 'Examen' },
+    whatYouLearn: 'Ce înveți',
+    micAtTheEnd: 'La final, la microfon',
+    bestResult: 'Cel mai bun rezultat',
+    noStarsYet: 'Încă nicio stea',
+    emptyTitle: 'Lecțiile vin în curând',
+    emptyBody: 'Pregătim lecțiile pentru acest instrument. Până atunci, explorează grif-ul.',
+  },
+  player: {
+    progress: 'Progresul lecției',
+    eyebrow: {
+      explain: 'Explicație',
+      multipleChoice: 'Alege răspunsul',
+      fretboardTap: 'Atinge pe grif',
+      staffRead: 'Citește notele',
+      rhythmTap: 'Bate ritmul',
+      build: 'Construiește',
+      micNotes: 'Cântă la microfon',
+      micTremolo: 'Tremolo la microfon',
+      micChords: 'Acorduri la microfon',
+    },
+    retry: 'Încă o dată',
+    correctTitle: 'Bravo! Corect.',
+    wrongTitle: 'Aproape!',
+    wrongWillRepeat: 'Nu-i nimic: îl mai încerci o dată la finalul lecției.',
+    wrongLastTry: 'Nu-i nimic, mergem mai departe.',
+    gotIt: 'Am înțeles',
+    stepInProgress:
+      'Exercițiul acesta e încă în pregătire. Apasă „Verifică” ca să treci mai departe.',
+    saving: 'Se salvează rezultatul…',
+    leaveTitle: 'Ieși din lecție?',
+    leaveBody: 'Ce ai făcut în lecția asta nu se salvează.',
+    stay: 'Rămân',
+    leave: 'Ies din lecție',
+    keyboardHint: 'Enter: Verifică / Continuă · Esc: ieși',
+  },
+  explain: {
+    listenNote: 'Ascultă nota',
+    listenChord: 'Ascultă acordul',
+    listen: 'Ascultă',
+    listenNotes: 'Ascultă notele',
+    stop: 'Oprește',
+  },
   explore: {
     title: {
       mandolin: 'Explorează mandolina',

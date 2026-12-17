@@ -3,6 +3,7 @@
  * kept), add the XP and count the day for the streak, and award badges. The result screen shows the returned LessonResult.
  */
 import type { Stars } from '@/db/db'
+import * as repo from '@/db/repo'
 import type { InstrumentId } from '@/i18n/ro'
 import { useProgressStore, type ProgressStore } from './progressStore'
 import { lessonStars, lessonXp, resultAccuracy, type XpBreakdown } from './scoring'
@@ -22,6 +23,8 @@ export interface FinishedLesson {
   interactiveAccuracy: number
   /** Epoch ms; defaults to now. */
   at?: number
+  /** Per-step results, saved for reviews (E6-10). */
+  exercises?: readonly { exerciseId: string; stars: number; accuracy: number }[]
 }
 
 export interface LessonResult {
@@ -47,6 +50,8 @@ export interface FinishStores {
   progress: ProgressStore
   stats: StatsStore
   badges: BadgesStore
+  /** Where exercise results go; the app database by default. */
+  saveExercise?: (result: repo.NewExerciseResult) => Promise<unknown>
 }
 
 export async function finishLesson(
@@ -64,6 +69,15 @@ export async function finishLesson(
     stars,
     at: input.at,
   })
+  const saveExercise = stores.saveExercise ?? ((r) => repo.addExerciseResult(r))
+  try {
+    for (const e of input.exercises ?? []) {
+      await saveExercise({ lessonId: input.lessonId, ...e, createdAt: input.at })
+    }
+  } catch (error) {
+    // The lesson result matters more than the per-step history: keep going.
+    console.warn('Exercise results not saved', error)
+  }
   const xp = lessonXp(stars, outcome.previousBest)
   await stores.stats.getState().addXp(xp.total)
   const streak = await stores.stats.getState().recordActivity(input.at)

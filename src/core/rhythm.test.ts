@@ -8,6 +8,7 @@ import {
   measureFill,
   measureIsComplete,
   parseDuration,
+  parseEvents,
   scheduleEvents,
   ticksOf,
   toSeconds,
@@ -209,5 +210,25 @@ describe('Romanian names', () => {
   it('names rests', () => {
     expect(durationNameRo(dur('q'), true)).toBe('pauză de pătrime')
     expect(durationNameRo(dur('h', 1), true)).toBe('pauză de doime cu punct')
+  })
+})
+
+describe('parseEvents', () => {
+  it('parses notes, rests, chords, dots and ties', () => {
+    expect(parseEvents('A4:q r:h C4+E4:h.~ C4+E4:8 G3')).toEqual([
+      { kind: 'note', pitches: [parse('A4')], duration: dur('q') },
+      { kind: 'rest', duration: dur('h') },
+      { kind: 'note', pitches: [parse('C4'), parse('E4')], duration: dur('h', 1), tieToNext: true },
+      { kind: 'note', pitches: [parse('C4'), parse('E4')], duration: dur('8') },
+      { kind: 'note', pitches: [parse('G3')], duration: dur('q') },
+    ])
+  })
+
+  it('names the bad token', () => {
+    expect(() => parseEvents('A4:q H4:q')).toThrow('Invalid event "H4:q"')
+    expect(() => parseEvents('A4:3')).toThrow('Invalid event "A4:3"')
+    expect(() => parseEvents('r:q~')).toThrow('cannot be tied')
+    expect(() => parseEvents('A4:q:q')).toThrow('too many')
+    expect(() => parseEvents('   ')).toThrow('No events')
   })
 })

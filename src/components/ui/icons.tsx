@@ -130,6 +130,29 @@ export const TrophyIcon = (p: IconProps) => (
     <path d="M7 3h10v2h3v2a5 5 0 0 1-4.4 5A5 5 0 0 1 13 15v3h3v3H8v-3h3v-3a5 5 0 0 1-2.6-3A5 5 0 0 1 4 7V5h3V3Zm0 4H6a3 3 0 0 0 1.2 2.4C7.1 8.6 7 7.8 7 7Zm10 0c0 .8-.1 1.6-.2 2.4A3 3 0 0 0 18 7h-1Z" />
   </svg>
 )
+/** Treasure chest for recap lessons, in the gold of the stars. */
+export const ChestIcon = ({ size = 24, ...p }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden focusable={false} {...p}>
+    <g className="fill-secondary stroke-secondary-strong" strokeWidth="3" strokeLinejoin="round">
+      <path d="M8 26c0-11 8-18 24-18s24 7 24 18v4H8v-4Z" />
+      <rect x="8" y="30" width="48" height="26" rx="4" />
+    </g>
+    <path d="M20 10v46M44 10v46" className="stroke-secondary-strong" strokeWidth="3" />
+    <rect x="25" y="24" width="14" height="16" rx="3" className="fill-ink" />
+    <circle cx="32" cy="31" r="2.5" className="fill-secondary" />
+  </svg>
+)
+export const SpeakerIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+    <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+  </svg>
+)
+export const StopIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+  </svg>
+)
 export const ChevronLeftIcon = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M15 5l-7 7 7 7" />

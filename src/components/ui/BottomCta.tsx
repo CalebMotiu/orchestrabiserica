@@ -9,6 +9,8 @@ export interface BottomCtaProps {
   /** Feedback headline, e.g. "Bravo! Corect." (only for success/error). */
   title?: string
   message?: string
+  /** Shown left of the feedback text (Figaro). */
+  aside?: ReactNode
   children: ReactNode
   /** Fixed to the bottom of the viewport (default) or inline (for previews). */
   fixed?: boolean
@@ -25,6 +27,7 @@ export function BottomCta({
   tone = 'default',
   title,
   message,
+  aside,
   children,
   fixed = true,
 }: BottomCtaProps) {
@@ -41,6 +44,7 @@ export function BottomCta({
       <div className="mx-auto flex max-w-md flex-col gap-3">
         {tone !== 'default' && title && (
           <div className="flex items-start gap-3">
+            {aside}
             <span
               className={cn(
                 'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-pill text-on-color',

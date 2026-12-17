@@ -2,31 +2,11 @@
  * Demo music for /dev/instruments (E4-03), reused by the Staff tests.
  * Written as SOUNDING pitches, like all internal music data.
  */
-import { parse } from '@/core/pitch'
-import { parseDuration, TIME_SIGNATURES, type MusicEvent } from '@/core/rhythm'
+import { parseEvents, TIME_SIGNATURES } from '@/core/rhythm'
 import type { StaffProps, StrumArrow } from '@/components/notation/Staff'
 
-/**
- * Compact notation for demos: 'C4:q D4:8 r:q F#4:h~ F#4:q C4+E4+G4:h.'
- * r = rest, ~ = tie to the next event, + joins chord tones.
- */
-export function seq(text: string): MusicEvent[] {
-  return text
-    .trim()
-    .split(/\s+/)
-    .map((token) => {
-      const tie = token.endsWith('~')
-      const [pitches = '', duration = 'q'] = token.replace(/~$/, '').split(':')
-      const d = parseDuration(duration)
-      if (pitches === 'r') return { kind: 'rest', duration: d }
-      return {
-        kind: 'note',
-        pitches: pitches.split('+').map(parse),
-        duration: d,
-        ...(tie ? { tieToNext: true } : {}),
-      }
-    })
-}
+/** Compact notation for demos: see parseEvents ('C4:q D4:8 r:q F#4:h~ F#4:q C4+E4+G4:h.'). */
+export const seq = parseEvents
 
 /** Aligns sparse annotations with event indexes: at(16, { 0: 'G', 4: 'Am' }). */
 export function at<T>(length: number, values: Record<number, T>): (T | undefined)[] {

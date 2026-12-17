@@ -4,6 +4,7 @@
  * "Repetă" and "Continuă" at the bottom.
  */
 import type { ReactNode } from 'react'
+import { ACCENT } from '@/components/instruments/accent'
 import { BottomCta } from '@/components/ui/BottomCta'
 import { Button } from '@/components/ui/Button'
 import { Mascot } from '@/components/ui/Mascot'
@@ -79,7 +80,9 @@ export function ResultScreen({
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-36">
       <section aria-live="polite" className="flex flex-col items-center gap-3 text-center">
-        <p className="text-caption text-mandolin uppercase">{lessonLabel}</p>
+        <p className={cn('text-caption uppercase', ACCENT[result.instrument].text)}>
+          {lessonLabel}
+        </p>
         <Mascot mood={mascotMoodFor(stars)} size={128} className="animate-fade-in" />
         <StarRating value={stars} size="lg" animated className="mt-2" />
         <h1 className="mt-2 text-title">{ro.result.title[stars]}</h1>
