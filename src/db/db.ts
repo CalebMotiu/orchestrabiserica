@@ -1,6 +1,7 @@
 import { Dexie, type EntityTable, type Table, type Transaction } from 'dexie'
 import type { InstrumentId } from '@/i18n/ro'
 import { isDateKey, localDateKey } from '@/lib/localDate'
+import type { ClickSound } from '@/audio/click'
 
 /**
  * On-device progress database (IndexedDB via Dexie).
@@ -65,7 +66,8 @@ export interface ActiveDay {
   date: string
 }
 
-export type MetronomeSound = 'wood' | 'click'
+/** Metronome voice: 'wood' (default wood-block tock), 'click' or 'bell'. */
+export type MetronomeSound = ClickSound
 
 export interface SettingsMap {
   /** Master volume, 0–1. */

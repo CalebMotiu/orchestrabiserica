@@ -2,10 +2,11 @@
  * E5-02 — App settings (Zustand), hydrated from Dexie and written through.
  *
  * Setters update the screen immediately and save in the background. The volume is
- * also pushed to the audio engine, on hydration and on every change.
+ * and metronome sound are also pushed to the audio engine, on hydration and on
+ * every change.
  */
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
-import { setMasterVolume } from '@/audio/engine'
+import { setClickSound, setMasterVolume } from '@/audio/engine'
 import { clampProgress } from '@/lib/clamp'
 import {
   db as defaultDb,
@@ -32,11 +33,16 @@ export type SettingsStore = UseBoundStore<StoreApi<SettingsState>>
 export interface SettingsEffects {
   /** Called with the volume after hydration and on each change. */
   applyVolume(volume: number): void
+  /** Called with the metronome sound after hydration and on each change. */
+  applyMetronomeSound?(sound: MetronomeSound): void
 }
 
 export function createSettingsStore(
   database: AppDB = defaultDb,
-  effects: SettingsEffects = { applyVolume: setMasterVolume },
+  effects: SettingsEffects = {
+    applyVolume: setMasterVolume,
+    applyMetronomeSound: setClickSound,
+  },
 ): SettingsStore {
   let hydration: Promise<void> | undefined
   return create<SettingsState>()((set, get) => {
@@ -44,6 +50,7 @@ export function createSettingsStore(
       if (!get().hydrated) await get().hydrate()
       set({ [key]: value } as Partial<SettingsState>)
       if (key === 'volume') effects.applyVolume(value as number)
+      if (key === 'metronomeSound') effects.applyMetronomeSound?.(value as MetronomeSound)
       try {
         await repo.setSetting(key, value, database)
       } catch (error) {
@@ -63,7 +70,10 @@ export function createSettingsStore(
             console.warn('Settings not loaded from IndexedDB', error)
             set({ hydrated: true })
           })
-          .then(() => effects.applyVolume(get().volume))
+          .then(() => {
+            effects.applyVolume(get().volume)
+            effects.applyMetronomeSound?.(get().metronomeSound)
+          })
         return hydration
       },
 

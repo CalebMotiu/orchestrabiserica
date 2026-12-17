@@ -247,3 +247,60 @@ export async function saveActivity(
     await setStats(stats, database)
   })
 }
+
+// ---------- Whole-progress snapshot (export, import, reset) ----------
+
+/** Everything that is progress. Settings are not progress and are never touched. */
+export interface ProgressSnapshot {
+  lessonProgress: LessonProgress[]
+  exerciseResults: ExerciseResult[]
+  stats: StatsMap
+  badges: Badge[]
+  activeDays: string[]
+}
+
+function progressTables(database: AppDB) {
+  return [
+    database.lessonProgress,
+    database.exerciseResults,
+    database.stats,
+    database.badges,
+    database.activeDays,
+  ]
+}
+
+/** Reads all progress in one consistent transaction. */
+export async function readProgressSnapshot(database: AppDB = defaultDb): Promise<ProgressSnapshot> {
+  return database.transaction('r', progressTables(database), async () => {
+    const [lessonProgress, exerciseResults, stats, badges, activeDays] = await Promise.all([
+      database.lessonProgress.toArray(),
+      database.exerciseResults.orderBy('id').toArray(),
+      getStats(database),
+      listBadges(database),
+      listActiveDays(database),
+    ])
+    return { lessonProgress, exerciseResults, stats, badges, activeDays }
+  })
+}
+
+/** Deletes all progress (stars, XP, streak, badges, days). Settings stay. */
+export async function clearProgress(database: AppDB = defaultDb): Promise<void> {
+  await database.transaction('rw', progressTables(database), async () => {
+    await Promise.all(progressTables(database).map((t) => t.clear()))
+  })
+}
+
+/** Replaces all progress with a snapshot, atomically: on any error nothing changes. */
+export async function replaceProgress(
+  snapshot: ProgressSnapshot,
+  database: AppDB = defaultDb,
+): Promise<void> {
+  await database.transaction('rw', progressTables(database), async () => {
+    await Promise.all(progressTables(database).map((t) => t.clear()))
+    await database.lessonProgress.bulkPut(snapshot.lessonProgress)
+    await database.exerciseResults.bulkPut(snapshot.exerciseResults)
+    await setStats(snapshot.stats, database)
+    await database.badges.bulkPut(snapshot.badges)
+    await database.activeDays.bulkPut(snapshot.activeDays.map((date) => ({ date })))
+  })
+}

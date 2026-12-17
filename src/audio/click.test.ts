@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLICK_SECONDS, CLICK_SOUNDS, renderClick } from './click'
+import { CLICK_SECONDS, CLICK_SOUNDS, CLICK_SOUND_IDS, renderClick } from './click'
 
 const SR = 44100
 const rms = (a: Float32Array, from: number, to: number) =>
@@ -44,5 +44,27 @@ describe('renderClick', () => {
 
   it('is the same every time', () => {
     expect(renderClick(SR, 'accent')).toEqual(renderClick(SR, 'accent'))
+  })
+})
+
+describe('metronome sounds', () => {
+  it.each(CLICK_SOUND_IDS)('%s never clips, starts silent and has a louder accent', (sound) => {
+    const a = renderClick(SR, 'accent', sound)
+    const n = renderClick(SR, 'normal', sound)
+    const peak = (x: Float32Array) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)
+    expect(peak(a)).toBeLessThan(1)
+    expect(peak(a)).toBeGreaterThan(peak(n))
+    expect(Math.abs(a[0] ?? 1)).toBeLessThan(1e-6)
+    expect(Math.abs(a[a.length - 1] ?? 1)).toBeLessThan(1e-3)
+  })
+
+  it('wood is the default', () => {
+    expect(renderClick(SR, 'accent')).toEqual(renderClick(SR, 'accent', 'wood'))
+  })
+
+  it('the three sounds differ; click is shortest, bell rings longest', () => {
+    const len = (s: (typeof CLICK_SOUND_IDS)[number]) => renderClick(SR, 'normal', s).length
+    expect(len('click')).toBeLessThan(len('wood'))
+    expect(len('bell')).toBeGreaterThan(len('wood'))
   })
 })
