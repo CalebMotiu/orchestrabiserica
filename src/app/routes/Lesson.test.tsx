@@ -75,7 +75,8 @@ describe('lesson route', () => {
     const { router } = renderRoute('/lesson/mandolin/M12?demo')
     expect(await screen.findByRole('heading', { level: 1, name: 'Coarda Mi' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: ro.common.continue }))
-    expect(screen.getByRole('button', { name: 'Right' })).toBeInTheDocument()
+    // Multiple choice is real (E6-05); the steps not built yet are stubs.
+    expect(screen.getByRole('radio', { name: 'Da' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: ro.common.close }))
     await user.click(screen.getByRole('button', { name: ro.player.leave }))
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/instrument/mandolin'))

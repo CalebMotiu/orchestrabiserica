@@ -219,7 +219,7 @@ function BoardCard({
   )
 }
 
-function VisualCard({
+export function VisualCard({
   visual,
   instrument,
   config,

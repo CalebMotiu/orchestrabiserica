@@ -153,6 +153,14 @@ export const StopIcon = (p: IconProps) => (
     <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
   </svg>
 )
+export const TurtleIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 15.5a7 6 0 0 1 14 0z" fill="currentColor" fillOpacity={0.15} />
+    <path d="M18 14.5h1.5a2 2 0 0 0 0-4H18" />
+    <path d="M6.5 15.5l-.5 2.5M15.5 15.5l.5 2.5" />
+    <path d="M8.5 10.5l2.5 5M13.5 10.5l-2.5 5" />
+  </svg>
+)
 export const ChevronLeftIcon = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M15 5l-7 7 7 7" />

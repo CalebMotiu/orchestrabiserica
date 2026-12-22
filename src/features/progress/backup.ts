@@ -48,6 +48,7 @@ const backupSchema = z.strictObject({
         stars,
         accuracy: z.number().min(0).max(1),
         createdAt: timestamp,
+        review: z.literal(true).optional(),
       }),
     ),
     stats: z.strictObject({

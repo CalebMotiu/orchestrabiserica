@@ -103,9 +103,10 @@ export function listLessonProgress(
 
 // ---------- Exercise results ----------
 
-export type NewExerciseResult = Omit<ExerciseResult, 'id' | 'createdAt' | 'stars'> & {
+export type NewExerciseResult = Omit<ExerciseResult, 'id' | 'createdAt' | 'stars' | 'review'> & {
   stars: number
   createdAt?: number
+  review?: boolean
 }
 
 /** Stores one mic/interactive exercise result; returns its id. */
@@ -119,6 +120,7 @@ export async function addExerciseResult(
     stars: toStars(result.stars),
     accuracy: toAccuracy(result.accuracy),
     createdAt: result.createdAt ?? Date.now(),
+    ...(result.review ? { review: true as const } : {}),
   })
   return id as number
 }
@@ -130,6 +132,16 @@ export async function listExerciseResults(
 ): Promise<ExerciseResult[]> {
   const rows = await database.exerciseResults.where('lessonId').equals(lessonId).toArray()
   return rows.sort((a, b) => a.createdAt - b.createdAt)
+}
+
+/** Every exercise result of one course, by lesson-id prefix ('M' mandolin, 'C' guitar). */
+export async function listCourseExerciseResults(
+  lessonPrefix: string,
+  database: AppDB = defaultDb,
+): Promise<ExerciseResult[]> {
+  const rows = await database.exerciseResults.where('lessonId').startsWith(lessonPrefix).toArray()
+  // 'M' must not match another course whose prefix starts with M.
+  return rows.filter((r) => /^[A-Z]+/.exec(r.lessonId)?.[0] === lessonPrefix)
 }
 
 // ---------- Stats ----------

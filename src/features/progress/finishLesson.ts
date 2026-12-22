@@ -23,8 +23,14 @@ export interface FinishedLesson {
   interactiveAccuracy: number
   /** Epoch ms; defaults to now. */
   at?: number
-  /** Per-step results, saved for reviews (E6-10). */
-  exercises?: readonly { exerciseId: string; stars: number; accuracy: number }[]
+  /** Per-step results, saved for reviews (E6-10). A review names the lesson it comes from. */
+  exercises?: readonly {
+    exerciseId: string
+    stars: number
+    accuracy: number
+    lessonId?: string
+    review?: boolean
+  }[]
 }
 
 export interface LessonResult {
@@ -70,9 +76,11 @@ export async function finishLesson(
     at: input.at,
   })
   const saveExercise = stores.saveExercise ?? ((r) => repo.addExerciseResult(r))
+  // One time for the whole lesson: a review session is recognised by it (E6-10).
+  const createdAt = input.at ?? Date.now()
   try {
     for (const e of input.exercises ?? []) {
-      await saveExercise({ lessonId: input.lessonId, ...e, createdAt: input.at })
+      await saveExercise({ ...e, lessonId: e.lessonId ?? input.lessonId, createdAt })
     }
   } catch (error) {
     // The lesson result matters more than the per-step history: keep going.

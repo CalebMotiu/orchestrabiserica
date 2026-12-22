@@ -82,6 +82,13 @@ describe('lesson schema', () => {
       steps: [{ type: 'explain', textRo: 'z' }],
     })
     expect(minimal.kind).toBe('normal')
+    const choice = unit.lessons[0]?.steps.find(
+      (st) => st.type === 'multipleChoice' && st.promptRo === 'Ce ai auzit?',
+    ) as StepOf<'multipleChoice'>
+    expect(choice.answers).toEqual([
+      { note: parse('B4'), show: 'name' },
+      { note: parse('A4'), show: 'name' },
+    ])
   })
 
   describe('readable errors', () => {
@@ -188,6 +195,100 @@ describe('lesson schema', () => {
       )
       expect(problems).toContain('unit-03 › M11 › id: M11 does not start with "C" (guitar)')
       expect(problems).toContain('unit-03 › M12 › id: duplicate lesson id M12')
+    })
+
+    it('needs the dots of a fretboard-tap chord where the instrument has no shape', () => {
+      const tapChord = (positions?: { string: number; fret: number }[]) => ({
+        instrument: 'mandolin',
+        units: [
+          {
+            id: 'unit-01',
+            titleRo: 'x',
+            lessons: [
+              {
+                id: 'M1',
+                titleRo: 'x',
+                summaryRo: 'y',
+                steps: [
+                  {
+                    type: 'fretboardTap',
+                    promptRo: 'Sol',
+                    target: { kind: 'chord', chord: 'G', ...(positions ? { positions } : {}) },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      })
+      expect(problemsOf(() => validateCourse(tapChord()))).toEqual([
+        'unit-01 › M1 › step 1 (fretboardTap) › target: no mandolin shape for G: give the positions',
+      ])
+      expect(() => validateCourse(tapChord([{ string: 2, fret: 2 }]))).not.toThrow()
+    })
+
+    it('allows chord diagrams in questions only where the instrument has the shape', () => {
+      const question = {
+        type: 'multipleChoice',
+        promptRo: 'Ce acord e acesta?',
+        prompt: { kind: 'chordDiagram', chord: 'Dm' },
+        answers: [{ chord: 'D' }, { chord: 'Dm', show: 'diagram' }],
+        correct: 1,
+      }
+      const course = (instrument: 'mandolin' | 'guitar', id: string) => ({
+        instrument,
+        units: [
+          {
+            id: 'unit-01',
+            titleRo: 'x',
+            lessons: [{ id, titleRo: 'x', summaryRo: 'y', steps: [question] }],
+          },
+        ],
+      })
+      expect(() => validateCourse(course('guitar', 'C1'))).not.toThrow()
+      expect(problemsOf(() => validateCourse(course('mandolin', 'M1')))).toEqual([
+        'unit-01 › M1 › step 1 (multipleChoice) › prompt: no mandolin chord diagram for Dm',
+        'unit-01 › M1 › step 1 (multipleChoice) › answers › [1]: no mandolin chord diagram for Dm',
+      ])
+    })
+  })
+
+  describe('build and review rules (E6-09, E6-10)', () => {
+    const build = (task: unknown) =>
+      lessonSchema.safeParse({
+        ...SAMPLE_LESSON,
+        steps: [{ type: 'build', promptRo: 'Construiește', task }],
+      })
+
+    it('accepts the four build modes', () => {
+      for (const task of [
+        { mode: 'scale', tonic: 'C4', scale: 'major' },
+        { mode: 'scale', tonic: 'G3', scale: 'major', input: 'fretboard', fretRange: [0, 7] },
+        { mode: 'chord', chord: 'Dm' },
+        { mode: 'degrees', key: 'C', chords: ['C', 'F', 'G7', 'C'] },
+        { mode: 'transpose', fromKey: 'C', toKey: 'G', chords: ['C', 'Am', 'G7'] },
+      ]) {
+        expect(build(task).success, JSON.stringify(task)).toBe(true)
+      }
+    })
+
+    it('rejects a chord that is not on a degree of the key', () => {
+      const result = build({ mode: 'degrees', key: 'C', chords: ['C', 'Bb'] })
+      expect(result.error?.issues[0]).toMatchObject({
+        path: ['steps', 0, 'task', 'chords', 1],
+        message: 'Bb is not on a degree of C',
+      })
+    })
+
+    it('reviewFrom names earlier lessons of the course', () => {
+      const unit = cloneSample(SAMPLE_UNIT)
+      ;(unit.lessons[1] as LessonInput).reviewFrom = ['M11']
+      expect(() => validateCourse({ instrument: 'mandolin', units: [unit] })).not.toThrow()
+      ;(unit.lessons[0] as LessonInput).reviewFrom = ['M12', 'M3']
+      expect(problemsOf(() => validateCourse({ instrument: 'mandolin', units: [unit] }))).toEqual([
+        'unit-03 › M11 › reviewFrom › [0]: M12 does not come before M11',
+        'unit-03 › M11 › reviewFrom › [1]: no lesson M3 in this course',
+      ])
     })
   })
 

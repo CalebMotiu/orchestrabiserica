@@ -35,6 +35,8 @@ export interface ExerciseResult {
   accuracy: number
   /** Epoch ms. */
   createdAt: number
+  /** Played as a review in a later lesson (E6-10); absent otherwise. */
+  review?: true
 }
 
 /** Global counters. Dates are local calendar days, 'YYYY-MM-DD'. */
@@ -75,6 +77,11 @@ export interface SettingsMap {
   metronomeSound: MetronomeSound
   /** Microphone sensitivity, 0–1 (higher hears quieter playing). */
   micSensitivity: number
+  /**
+   * How late this device registers a tap or a played note, in ms (latency
+   * calibration, E7-04). Subtracted from tap times in rhythm exercises (E6-08).
+   */
+  latencyOffsetMs: number
 }
 
 export type SettingKey = keyof SettingsMap
@@ -95,6 +102,7 @@ export const DEFAULT_SETTINGS: Readonly<SettingsMap> = {
   volume: 0.8,
   metronomeSound: 'wood',
   micSensitivity: 0.5,
+  latencyOffsetMs: 0,
 }
 
 /**

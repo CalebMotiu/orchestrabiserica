@@ -43,6 +43,11 @@ async function seed(database: AppDB) {
     { lessonId: 'M1', exerciseId: 'mic', stars: 3, accuracy: 0.93, createdAt: 1000 },
     database,
   )
+  // A review result (E6-10) keeps its flag through export and import.
+  await repo.addExerciseResult(
+    { lessonId: 'M1', exerciseId: 'M1-2', stars: 2, accuracy: 0.8, createdAt: 2000, review: true },
+    database,
+  )
   await repo.addXp(85, database)
   await repo.saveActivity(
     '2026-12-16',

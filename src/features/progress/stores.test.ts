@@ -209,17 +209,22 @@ describe('settings store', () => {
     await store.getState().setVolume(1.5)
     await store.getState().setMetronomeSound('click')
     await store.getState().setMicSensitivity(0.9)
+    await store.getState().setLatencyOffsetMs(1000)
     expect(store.getState()).toMatchObject({
       volume: 1,
       metronomeSound: 'click',
       micSensitivity: 0.9,
+      latencyOffsetMs: 400,
     })
     expect(applyVolume).toHaveBeenLastCalledWith(1)
     expect(await repo.getSettings(db)).toEqual({
       volume: 1,
       metronomeSound: 'click',
       micSensitivity: 0.9,
+      latencyOffsetMs: 400,
     })
+    await store.getState().setLatencyOffsetMs(-35.6)
+    expect(store.getState().latencyOffsetMs).toBe(-36)
   })
 
   it('a change before hydration is not overwritten by it', async () => {

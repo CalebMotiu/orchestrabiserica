@@ -5,6 +5,7 @@
  * Nothing is saved until the last step: leaving mid-lesson leaves no trace.
  * Keyboard: Enter = the bottom button, Escape = leave.
  */
+import { plainText } from '../steps/richText'
 import { useCallback, useEffect, useReducer, useRef, useState, type ComponentType } from 'react'
 import { ACCENT } from '@/components/instruments/accent'
 import { BottomCta } from '@/components/ui/BottomCta'
@@ -29,6 +30,7 @@ import {
   sessionReducer,
   startSession,
   type QueueItem,
+  type SessionReview,
   type StepOutcome,
 } from './session'
 import { DEFAULT_STEPS, type StepRegistry } from './registry'
@@ -45,12 +47,47 @@ export interface LessonPlayerProps {
   steps?: StepRegistry
   /** Defaults to E5-03's finishLesson with the app's stores. */
   finish?: typeof finishLesson
+  /**
+   * Chooses the reviews from earlier lessons (E6-10), again for every run, so
+   * "Repetă" does not bring back the same ones. None when omitted.
+   */
+  reviews?: () => Promise<readonly SessionReview[]>
 }
+
+/** Reviews that take longer than this to choose are skipped: the lesson starts anyway. */
+export const REVIEW_WAIT_MS = 1500
 
 export function LessonPlayer(props: LessonPlayerProps) {
   // "Repetă" starts a fresh run.
   const [attempt, setAttempt] = useState(0)
-  return <LessonRun key={attempt} {...props} onRepeat={() => setAttempt((n) => n + 1)} />
+  return <ReviewGate key={attempt} {...props} onRepeat={() => setAttempt((n) => n + 1)} />
+}
+
+type RunProps = LessonPlayerProps & { onRepeat(): void }
+
+/** Waits (briefly) for the run's reviews, then starts it. */
+function ReviewGate(props: RunProps) {
+  const { reviews } = props
+  const [chosen, setChosen] = useState<readonly SessionReview[] | null>(reviews ? null : [])
+  useEffect(() => {
+    if (!reviews) return
+    let alive = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const giveUp = new Promise<readonly SessionReview[]>((resolve) => {
+      timer = setTimeout(() => resolve([]), REVIEW_WAIT_MS)
+    })
+    void Promise.race([reviews().catch(() => []), giveUp]).then((items) => {
+      clearTimeout(timer)
+      if (alive) setChosen(items)
+    })
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+  }, [reviews])
+  // A few milliseconds at most: nothing to show yet.
+  if (!chosen) return null
+  return <LessonRun {...props} chosenReviews={chosen} />
 }
 
 function LessonRun({
@@ -61,8 +98,11 @@ function LessonRun({
   steps = DEFAULT_STEPS,
   finish = finishLesson,
   onRepeat,
-}: LessonPlayerProps & { onRepeat(): void }) {
-  const [state, dispatch] = useReducer(sessionReducer, lesson, startSession)
+  chosenReviews,
+}: RunProps & { chosenReviews: readonly SessionReview[] }) {
+  const [state, dispatch] = useReducer(sessionReducer, undefined, () =>
+    startSession(lesson, chosenReviews),
+  )
   const [pending, setPending] = useState<{ check: () => StepOutcome } | null>(null)
   const [leaving, setLeaving] = useState(false)
   const [result, setResult] = useState<LessonResult>()
@@ -214,6 +254,7 @@ function LessonRun({
 
 function eyebrowOf(item: QueueItem, lesson: Lesson): string {
   const parts: string[] = [ro.player.eyebrow[item.step.type]]
+  if (item.review) parts.unshift(ro.player.review)
   if (item.step.type === 'explain') parts.push(lesson.titleRo)
   if (item.retry) parts.push(ro.player.retry)
   return parts.join(' · ')
@@ -221,7 +262,8 @@ function eyebrowOf(item: QueueItem, lesson: Lesson): string {
 
 function headingOf(item: QueueItem, lesson: Lesson): string {
   const { step } = item
-  return step.type === 'explain' ? (step.titleRo ?? lesson.titleRo) : step.promptRo
+  // Headings are plain text: {#} becomes ♯, **bold** loses its stars.
+  return plainText(step.type === 'explain' ? (step.titleRo ?? lesson.titleRo) : step.promptRo)
 }
 
 function feedbackMessage(item: QueueItem, outcome: StepOutcome): string | undefined {

@@ -613,10 +613,46 @@ const NO_MIC = 'Fără microfon'
 const LA_STRING = 2 // mandolin strings, low to high: Sol 0, Re 1, La 2, Mi 3
 
 /**
- * Hand-written explanations for the E6-04 acceptance demo:
- * M11, La-Si-Do-Re on the La string, animated with sound.
+ * Hand-written steps for the acceptance demos: M6 and M7, rhythm tapping (E6-08); M11, La-Si-Do-Re on the La string
+ * animated with sound (E6-04), questions with every kind of prompt (E6-05) and
+ * notes and a chord to tap (E6-06), staff reading (E6-07);
+ * C17, chords to tap (E6-06) and chord questions with diagrams (E6-05);
+ * M26, C33, C35 and C43, the four build modes (E6-09).
  */
-const DEMO_EXPLANATIONS: Partial<Record<string, LessonInput['steps']>> = {
+const DEMO_STEPS: Partial<Record<string, LessonInput['steps']>> = {
+  // E6-08: rhythm tapping in 4/4 (the design's example), with a rest, in 3/4 and in 2/4.
+  M6: [
+    {
+      type: 'rhythmTap',
+      promptRo: 'Bate ritmul pe pad',
+      events: 'A4:q A4:h A4:q',
+      timeSig: '4/4',
+      bpm: 70,
+    },
+  ],
+  M7: [
+    {
+      type: 'rhythmTap',
+      promptRo: 'Bate ritmul, dar taci în pauză',
+      events: 'A4:q r:q A4:h A4:q A4:q r:h',
+      timeSig: '4/4',
+      bpm: 70,
+    },
+    {
+      type: 'rhythmTap',
+      promptRo: 'Vals în trei timpi',
+      events: 'A4:h A4:q A4:q A4:q A4:q',
+      timeSig: '3/4',
+      bpm: 80,
+    },
+    {
+      type: 'rhythmTap',
+      promptRo: 'Marș în doi timpi',
+      events: 'A4:8 A4:8 A4:q r:q A4:q',
+      timeSig: '2/4',
+      bpm: 70,
+    },
+  ],
   M11: [
     {
       type: 'explain',
@@ -643,6 +679,175 @@ const DEMO_EXPLANATIONS: Partial<Record<string, LessonInput['steps']>> = {
       visual: { kind: 'staff', events: 'A4 B4 C5 D5', showNoteLabels: true },
       listen: { kind: 'sequence', events: 'A4 B4 C5 D5', bpm: 70 },
     },
+    {
+      type: 'multipleChoice',
+      promptRo: 'Ce notă auzi?',
+      prompt: { kind: 'sound', sound: { kind: 'note', note: 'C5' } },
+      hintRo: 'Nota e cântată pe coarda La.',
+      answers: [{ note: 'A4' }, { note: 'B4' }, { note: 'C5' }, { note: 'D5' }],
+      correct: 2,
+      explanationRo: 'Ai auzit Do, căsuța 3 pe coarda La.',
+    },
+    {
+      type: 'multipleChoice',
+      promptRo: 'Cum merg notele?',
+      prompt: { kind: 'sound', sound: { kind: 'sequence', events: 'A4 B4 C5 D5', bpm: 80 } },
+      hintRo: 'Apasă pe țestoasă ca să le auzi mai rar.',
+      answers: [{ textRo: 'Urcă' }, { textRo: 'Coboară' }, { textRo: 'Stau pe loc' }],
+      correct: 0,
+      explanationRo: 'La, Si, Do, Re: fiecare notă e mai sus decât cea dinainte.',
+    },
+    {
+      type: 'multipleChoice',
+      promptRo: 'Ce notă e pe portativ?',
+      prompt: { kind: 'staff', events: 'B4:w' },
+      answers: [{ note: 'A4' }, { note: 'B4' }, { note: 'C5' }, { note: 'D5' }],
+      correct: 1,
+      explanationRo: 'Si stă pe linia a treia, în mijlocul portativului.',
+    },
+    {
+      type: 'multipleChoice',
+      promptRo: 'Cum se scrie nota de pe grif?',
+      prompt: { kind: 'fretboard', markers: [{ string: LA_STRING, fret: 5 }] },
+      answers: [
+        { note: 'D5', show: 'staff' },
+        { note: 'C5', show: 'staff' },
+        { note: 'A4', show: 'staff' },
+        { note: 'B4', show: 'staff' },
+      ],
+      correct: 0,
+      explanationRo: 'Căsuța 5 pe coarda La e **Re**, pe a patra linie.',
+    },
+    {
+      type: 'staffRead',
+      promptRo: 'Cum se numește nota?',
+      notePool: ['A4', 'B4', 'C5', 'D5'],
+      count: 1,
+    },
+    {
+      type: 'staffRead',
+      promptRo: 'Citește notele una după alta.',
+      notePool: ['A4', 'B4', 'C5', 'D5'],
+      count: 8,
+    },
+    {
+      type: 'staffRead',
+      promptRo: '10 note pe timp',
+      notePool: ['A4', 'B4', 'C5', 'D5'],
+      count: 10,
+      timed: { seconds: 30 },
+    },
+    {
+      type: 'staffRead',
+      promptRo: 'În Re major: atenție la Fa{#}!',
+      notePool: ['D5', 'E5', 'F#5', 'G5'],
+      count: 6,
+      key: 'D',
+    },
+    {
+      type: 'fretboardTap',
+      promptRo: 'Unde e Re pe coarda La?',
+      target: { kind: 'note', note: 'D5', position: { string: LA_STRING, fret: 5 } },
+      showStaff: false,
+    },
+    {
+      type: 'fretboardTap',
+      promptRo: 'Unde cânți Re-ul de jos?',
+      // Both places count: the open Re string and Sol string fret 7.
+      target: { kind: 'note', note: 'D4' },
+      fretRange: [0, 7],
+    },
+    {
+      type: 'fretboardTap',
+      promptRo: 'Pune degetele pentru Sol.',
+      // Mandolin has no chord shapes yet, so the dots are given.
+      target: {
+        kind: 'chord',
+        chord: 'G',
+        positions: [
+          { string: LA_STRING, fret: 2 },
+          { string: 3, fret: 3 },
+        ],
+      },
+    },
+  ],
+  // E6-09: build a scale (buttons, as in the design, and on the fretboard).
+  M26: [
+    {
+      type: 'build',
+      promptRo: 'Gama Do major',
+      task: { mode: 'scale', tonic: 'C4', scale: 'major' },
+    },
+    {
+      type: 'build',
+      promptRo: 'Gama Sol major pe grif',
+      task: { mode: 'scale', tonic: 'G3', scale: 'major', input: 'fretboard' },
+    },
+  ],
+  // E6-09: the notes of the chords on the degrees.
+  C33: [
+    {
+      type: 'build',
+      promptRo: 'Acordul de pe treapta a II-a în Do major',
+      task: { mode: 'chord', chord: 'Dm' },
+    },
+    {
+      type: 'build',
+      promptRo: 'Acordul de pe treapta a V-a în Sol major',
+      task: { mode: 'chord', chord: 'D' },
+    },
+  ],
+  // E6-09: degrees under a progression (a made-up one: the carol comes with the real lesson).
+  C35: [
+    {
+      type: 'build',
+      promptRo: 'Treptele unei progresii',
+      task: { mode: 'degrees', key: 'C', chords: ['C', 'F', 'G7', 'C'] },
+    },
+    {
+      type: 'build',
+      promptRo: 'Treptele în Sol major',
+      task: { mode: 'degrees', key: 'G', chords: ['G', 'Em', 'C', 'D7', 'G'] },
+    },
+  ],
+  // E6-09: transpose from Do to Sol.
+  C43: [
+    {
+      type: 'build',
+      promptRo: 'Din Do în Sol',
+      task: { mode: 'transpose', fromKey: 'C', toKey: 'G', chords: ['C', 'Am', 'F', 'G7', 'C'] },
+    },
+  ],
+  C17: [
+    {
+      type: 'fretboardTap',
+      promptRo: 'Pune degetele pentru Sol.',
+      target: { kind: 'chord', chord: 'G' },
+    },
+    {
+      type: 'fretboardTap',
+      promptRo: 'Pune degetele pentru Re minor.',
+      target: { kind: 'chord', chord: 'Dm' },
+    },
+    {
+      type: 'multipleChoice',
+      promptRo: 'Ce acord e acesta?',
+      prompt: { kind: 'chordDiagram', chord: 'Dm' },
+      answers: [{ chord: 'D' }, { chord: 'Dm' }, { chord: 'Am' }, { chord: 'E' }],
+      correct: 1,
+      explanationRo: 'La **Dm** coarda Mi subțire e apăsată în căsuța 1, nu în 2.',
+    },
+    {
+      type: 'multipleChoice',
+      promptRo: 'Care e acordul Dm?',
+      prompt: { kind: 'sound', sound: { kind: 'chord', chord: 'Dm' } },
+      answers: [
+        { chord: 'D', show: 'diagram' },
+        { chord: 'Dm', show: 'diagram' },
+        { chord: 'Am', show: 'diagram' },
+      ],
+      correct: 1,
+    },
   ],
 }
 
@@ -657,7 +862,7 @@ export function demoUnits(instrument: InstrumentId): UnitInput[] {
       kind,
       // Stub steps of a few kinds, so the player (E6-03) can be clicked through.
       steps: [
-        ...(DEMO_EXPLANATIONS[id] ?? []),
+        ...(DEMO_STEPS[id] ?? []),
         { type: 'explain', textRo: learn || title },
         {
           type: 'multipleChoice',

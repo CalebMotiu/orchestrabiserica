@@ -88,6 +88,30 @@ describe('Fretboard', () => {
     expect(container.querySelector('[data-state="neutral"]')).toHaveClass('text-mandolin')
   })
 
+  it("shows a wrong tap's label instead of the × when it has one", () => {
+    const { container } = render(
+      <Fretboard
+        instrument="mandolin"
+        markers={[{ string: 3, fret: 2, label: 'Fa♯', state: 'wrong' }]}
+      />,
+    )
+    expect(markerText(container, 3, 2)).toBe('Fa♯')
+    expect(container.querySelector('[data-state="wrong"] path')).toBeNull()
+  })
+
+  it("highlights a string with the instrument's soft colour", () => {
+    const { container, rerender } = render(<Fretboard instrument="mandolin" />)
+    expect(container.querySelector('[data-highlight-string]')).toBeNull()
+    rerender(<Fretboard instrument="mandolin" highlightString={3} />)
+    const band = container.querySelector('[data-highlight-string]')!
+    expect(band).toHaveAttribute('data-highlight-string', '3')
+    expect(band).toHaveClass('fill-mandolin-soft')
+    // The band sits on the string's row.
+    const y = Number(band.getAttribute('y')) + Number(band.getAttribute('height')) / 2
+    const line = container.querySelector('[data-string="3"] line')!
+    expect(y).toBeCloseTo(Number(line.getAttribute('y1')) + 1.8, 0)
+  })
+
   it('shows finger numbers, or note names when showNoteNames is on; labels always win', () => {
     const markers = [
       { string: 3, fret: 2, finger: 2, state: 'neutral' as const },

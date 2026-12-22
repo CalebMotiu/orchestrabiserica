@@ -3,6 +3,8 @@ import { getInstrument } from '@/content/instruments'
 import { contentLoader, type LessonLocation } from '@/features/lessons/loader'
 import { LessonPlayer } from '@/features/lessons/player/LessonPlayer'
 import type { StepRegistry } from '@/features/lessons/player/registry'
+import { loadReviews } from '@/features/lessons/review/loadReviews'
+import type { ReviewItem } from '@/features/lessons/review/review'
 import { validateUnit } from '@/features/lessons/schema'
 import type { InstrumentId } from '@/i18n/ro'
 import { Component as NotFound } from './NotFound'
@@ -11,6 +13,8 @@ interface LessonData extends LessonLocation {
   instrument: InstrumentId
   /** Development demo only: stub step components. */
   steps?: StepRegistry
+  /** Exercises from earlier lessons (E6-10), chosen anew for each run. */
+  reviews: () => Promise<ReviewItem[]>
 }
 
 /** Development only: ?demo plays the curriculum outline with stub steps. */
@@ -24,7 +28,13 @@ async function demoLesson(instrument: InstrumentId, lessonId: string): Promise<L
   const index = lessons.findIndex((l) => l.lesson.id === lessonId)
   const found = lessons[index]
   if (!found) return null
-  return { instrument, ...found, nextLessonId: lessons[index + 1]?.lesson.id, steps: STUB_STEPS }
+  return {
+    instrument,
+    ...found,
+    nextLessonId: lessons[index + 1]?.lesson.id,
+    steps: STUB_STEPS,
+    reviews: () => loadReviews(instrument, found.lesson, units),
+  }
 }
 
 /** Loads (and validates) the lesson's unit; null for an unknown instrument or lesson. */
@@ -35,7 +45,12 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
     return demoLesson(info.id, params.lessonId)
   }
   const found = await contentLoader.loadLesson(info.id, params.lessonId)
-  return found ? { instrument: info.id, ...found } : null
+  if (!found) return null
+  const reviews = () =>
+    contentLoader
+      .loadCourse(info.id)
+      .then((course) => loadReviews(info.id, found.lesson, course.units))
+  return { instrument: info.id, ...found, reviews }
 }
 
 /** Full-screen lesson (no bottom nav). */
@@ -44,7 +59,7 @@ export function Component() {
   const navigate = useNavigate()
   const { search } = useLocation()
   if (!data) return <NotFound />
-  const { instrument, lesson, nextLessonId, steps } = data
+  const { instrument, lesson, nextLessonId, steps, reviews } = data
   const map = { pathname: `/instrument/${instrument}`, search }
   return (
     <LessonPlayer
@@ -53,6 +68,7 @@ export function Component() {
       instrument={instrument}
       lesson={lesson}
       steps={steps}
+      reviews={reviews}
       exitTo={() => void navigate(map)}
       continueTo={() =>
         void navigate(

@@ -19,10 +19,19 @@ function StubStep({ step, outcome, onPending, onComplete }: StepProps) {
   return (
     <div className="flex flex-col gap-3 rounded-md border-2 border-dashed border-line p-4">
       <p className="text-small text-ink-muted">
-        Stub for <code>{step.type}</code>: choose the answer, then press Verifică.
+        {isMic ? (
+          <>
+            Stub for <code>{step.type}</code>: pick what the microphone would have scored. It counts
+            in the lesson accuracy (2★ = 67%), so pick 3★ for a perfect run.
+          </>
+        ) : (
+          <>
+            Stub for <code>{step.type}</code>: choose the answer, then press Verifică.
+          </>
+        )}
       </p>
       {isMic ? (
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {[0, 1, 2, 3].map((stars) => (
             <Button
               key={stars}
@@ -30,7 +39,7 @@ function StubStep({ step, outcome, onPending, onComplete }: StepProps) {
               disabled={outcome !== undefined}
               onClick={() => onComplete({ correct: stars > 0, stars, accuracy: stars / 3 })}
             >
-              {stars}★
+              {stars}★ · {Math.round((stars / 3) * 100)}%
             </Button>
           ))}
         </div>
@@ -58,11 +67,6 @@ function StubStep({ step, outcome, onPending, onComplete }: StepProps) {
 
 export const STUB_STEPS: StepRegistry = {
   ...DEFAULT_STEPS,
-  multipleChoice: StubStep,
-  fretboardTap: StubStep,
-  staffRead: StubStep,
-  rhythmTap: StubStep,
-  build: StubStep,
   micNotes: StubStep,
   micTremolo: StubStep,
   micChords: StubStep,

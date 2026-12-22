@@ -26,6 +26,11 @@ export function plural(n: number, one: string, few: string): string {
   return `${num} de ${few}`
 }
 
+/** How many times: "o dată", "de 2 ori", "de 20 de ori". */
+function times(n: number): string {
+  return n === 1 ? 'o dată' : `de ${plural(n, 'dată', 'ori')}`
+}
+
 const MONTHS = [
   'ianuarie',
   'februarie',
@@ -397,6 +402,8 @@ export const ro = {
       micChords: 'Acorduri la microfon',
     },
     retry: 'Încă o dată',
+    /** Eyebrow of an exercise from an earlier lesson (E6-10). */
+    review: 'Recapitulare',
     correctTitle: 'Bravo! Corect.',
     wrongTitle: 'Aproape!',
     wrongWillRepeat: 'Nu-i nimic: îl mai încerci o dată la finalul lecției.',
@@ -417,6 +424,93 @@ export const ro = {
     listen: 'Ascultă',
     listenNotes: 'Ascultă notele',
     stop: 'Oprește',
+  },
+  fretboardTap: {
+    noteInstruction: (note: string) => `Atinge căsuța în care apeși ca să cânți ${note}.`,
+    chordInstruction: (chord: string) =>
+      `Atinge căsuțele în care pui degetele pentru ${chord}. Atinge din nou un punct ca să-l scoți.`,
+    fretNumbers: 'Numărul de sub grif e numărul căsuței.',
+    /** Where a note is played, after "e": "la căsuța 3 pe coarda Mi". */
+    where: (string: string, fret: number) =>
+      fret === 0 ? `pe coarda ${string} liberă` : `la căsuța ${fret} pe coarda ${string}`,
+    wrongNote: (note: string, where: string | undefined, tapped: string, tappedWhere: string) =>
+      `${where ? `${note} e ${where}. ` : ''}Ai atins ${tapped}, ${tappedWhere}.`,
+    wrongPlace: (note: string, where: string) =>
+      `Ai atins tot ${note}, dar aici îl cânți ${where}.`,
+    chordWrong: (chord: string, hits: number, total: number, extra: number) =>
+      `La ${chord} pui ${total === 1 ? 'un deget' : `${total} degete`}: ai nimerit ${hits}.` +
+      (extra > 0 ? ' Punctele roșii nu fac parte din acord.' : ''),
+  },
+  staffRead: {
+    names: 'Numele notei',
+    sharp: 'Diez',
+    flat: 'Bemol',
+    chosen: (note: string) => `Ai ales ${note}. Apasă Verifică.`,
+    right: (note: string) => `Corect: ${note}.`,
+    wrong: (right: string, chosen: string) => `Era ${right}, nu ${chosen}.`,
+    progress: (n: number, total: number) => `Nota ${n} din ${total}`,
+    timedIntro: (count: number, seconds: number) =>
+      `${count} note în ${seconds}${seconds >= 20 ? ' de' : ''} secunde. Gata?`,
+    start: 'Pornește',
+    secondsLeft: (s: number) => `${s} s`,
+    timeUp: 'Timpul a expirat.',
+    summary: (right: number, total: number) =>
+      right === total
+        ? `Ai citit corect toate cele ${total} note.`
+        : `Ai citit corect ${right} din ${total} note.`,
+    rate: (perMinute: number) =>
+      `Viteză: ${perMinute}${perMinute >= 20 ? ' de' : ''} ${perMinute === 1 ? 'notă' : 'note'} pe minut.`,
+  },
+  rhythmTap: {
+    tempo: (bpm: number, timeSig: string) => `${bpm} BPM · ${timeSig}`,
+    pad: 'Atinge',
+    start: 'Pornește',
+    padHint: 'Atinge pad-ul (sau Space) pe fiecare notă. Nu atinge în pauze.',
+    listen: 'Ascultă ritmul',
+    live: (onTime: number, total: number) => `${onTime} din ${total} note la timp`,
+    summary: (onTime: number, total: number) =>
+      onTime === total
+        ? `Toate cele ${total} note la timp.`
+        : `${onTime} din ${total} note la timp.`,
+    restTaps: (n: number) => `Ai atins în pauză ${times(n)}.`,
+    extraTaps: (n: number) => `Ai atins ${times(n)} în plus.`,
+    mostlyEarly: 'Ai grăbit: ascultă metronomul și așteaptă bătaia.',
+    mostlyLate: 'Ai întârziat: atinge exact pe bătaie.',
+    timing: { ok: 'la timp', early: 'devreme', late: 'târziu', missed: 'ratată' },
+    noteTiming: (n: number, timing: string) => `Nota ${n}: ${timing}`,
+    feedback: 'Cum ai bătut fiecare notă',
+  },
+  build: {
+    tone: 'ton',
+    semitone: 'semiton',
+    scaleInstruction: (from: string) => `Atinge notele în ordine, de la ${from} la ${from}.`,
+    scaleOnBoard: (from: string) => `Atinge pe grif notele gamei, în ordine, de la ${from} în sus.`,
+    slot: (n: number) => `Nota ${n}`,
+    slotFilled: (n: number, note: string) => `Nota ${n}: ${note}. Atinge ca s-o scoți.`,
+    notes: 'Note de ales',
+    undo: 'Șterge ultima',
+    listenScale: 'Ascultă gama',
+    scaleAnswer: (scale: string, notes: string, formula: string) =>
+      `Gama ${scale}: ${notes}. Formula: ${formula}.`,
+    chordInstruction: (symbol: string) => `Alege notele acordului ${symbol}.`,
+    chordAnswer: (symbol: string, name: string, notes: string) =>
+      `${symbol} (${name}) are notele ${notes}.`,
+    listenChord: 'Ascultă acordul',
+    degreesInstruction: (key: string) =>
+      `Scrie treapta sub fiecare acord, în ${key}. Atinge un acord, apoi cifra.`,
+    degreesAnswer: (key: string, pairs: string) => `În ${key}: ${pairs}.`,
+    transposeInstruction: (from: string, to: string) =>
+      `Acordurile sunt în ${from}. Alege-le pe cele din ${to}, pe aceleași trepte.`,
+    transposeAnswer: (key: string, chords: string) => `În ${key}: ${chords}.`,
+    chordSlot: (n: number, chord: string) => `Acordul ${n}, ${chord}`,
+    degrees: 'Trepte',
+    chords: 'Acorduri de ales',
+    listen: 'Ascultă',
+  },
+  choice: {
+    play: 'Ascultă',
+    playSlow: 'Ascultă rar',
+    answers: 'Variante de răspuns',
   },
   explore: {
     title: {

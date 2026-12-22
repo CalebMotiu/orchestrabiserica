@@ -80,7 +80,15 @@ export const SAMPLE_LESSON = {
     {
       type: 'fretboardTap',
       promptRo: 'Pune degetele pentru Sol.',
-      target: { kind: 'chord', chord: 'G' },
+      // Mandolin has no chord shapes yet: the dots are given (G: La 2, Mi 3).
+      target: {
+        kind: 'chord',
+        chord: 'G',
+        positions: [
+          { string: 2, fret: 2 },
+          { string: 3, fret: 3 },
+        ],
+      },
     },
     {
       type: 'staffRead',

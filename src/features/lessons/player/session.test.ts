@@ -163,4 +163,45 @@ describe('lesson session', () => {
     expect(scoreSession(lesson, s).interactiveAccuracy).toBe(1)
     expect(sessionProgress(s)).toBe(1)
   })
+
+  describe('reviews (E6-10)', () => {
+    const review = {
+      step: lessonSchema.shape.steps.parse([quiz('m3-old')])[0] as Lesson['steps'][number],
+      lessonId: 'M3',
+      exerciseId: 'm3-old',
+    }
+
+    it('come after the lesson steps and before the mic exercise', () => {
+      const s = startSession(LESSON, [review])
+      expect(s.queue.map((i) => [i.step.type, i.stepIndex, i.review?.lessonId])).toEqual([
+        ['explain', 0, undefined],
+        ['multipleChoice', 1, undefined],
+        ['multipleChoice', 2, undefined],
+        ['fretboardTap', 3, undefined],
+        ['multipleChoice', 5, 'M3'],
+        ['micNotes', 4, undefined],
+      ])
+    })
+
+    it('are saved under their own lesson and do not change the lesson accuracy', () => {
+      let s = run(startSession(LESSON, [review]), next)
+      for (let i = 0; i < 3; i++) s = run(s, answer(right), next)
+      // The review, wrong: asked again at the end like any exercise.
+      s = run(s, answer(wrong), next)
+      s = run(s, answer({ correct: true, stars: 3, accuracy: 1 }), next)
+      expect(currentItem(s)?.review?.exerciseId).toBe('m3-old')
+      expect(currentItem(s)?.retry).toBe(true)
+      s = run(s, answer(right), next)
+      expect(s.done).toBe(true)
+      const score = scoreSession(LESSON, s)
+      expect(score.interactiveAccuracy).toBe(1)
+      expect(score.exercises).toEqual([
+        { exerciseId: 'm11-a', stars: 3, accuracy: 1 },
+        { exerciseId: 'M11-3', stars: 3, accuracy: 1 },
+        { exerciseId: 'M11-4', stars: 3, accuracy: 1 },
+        { exerciseId: 'm3-old', lessonId: 'M3', review: true, stars: 0, accuracy: 0 },
+        { exerciseId: 'M11-5', stars: 3, accuracy: 1 },
+      ])
+    })
+  })
 })

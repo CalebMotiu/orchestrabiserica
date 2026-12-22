@@ -76,7 +76,7 @@ const LESSON: Lesson = lessonSchema.parse({
       correct: 0,
       explanationRo: 'Ai auzit Do.',
     },
-    { type: 'fretboardTap', promptRo: 'Unde e Re?', target: { kind: 'note', note: 'D5' } },
+    { type: 'fretboardTap', promptRo: 'Unde e **Re**?', target: { kind: 'note', note: 'D5' } },
   ],
   micExercise: {
     type: 'micNotes',
@@ -260,12 +260,20 @@ describe('lesson player', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('passes placeholder steps without scoring them', async () => {
+  it('plays the real steps and passes placeholder steps without scoring them', async () => {
     const finish = vi.fn(() => new Promise<never>(() => {}))
     const { user } = renderPlayer({ steps: DEFAULT_STEPS, finish })
     await user.click(bottomButton(ro.common.continue))
+    await user.click(screen.getByRole('radio', { name: 'Do' }))
+    await user.click(bottomButton(ro.common.check))
+    expect(screen.getByRole('radio', { name: 'Do' })).toHaveAttribute('data-state', 'correct')
+    await user.click(bottomButton(ro.common.continue))
+    // Fretboard tap (E6-06): Re on the La string, fret 5.
+    await user.click(screen.getByRole('button', { name: ro.fretboard.position('La', 5) }))
+    await user.click(bottomButton(ro.common.check))
+    await user.click(bottomButton(ro.common.continue))
     expect(screen.getByText(ro.player.stepInProgress)).toBeInTheDocument()
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 1; i++) {
       await act(async () => {})
       await user.click(bottomButton(ro.common.check))
     }
@@ -275,8 +283,57 @@ describe('lesson player', () => {
         interactiveAccuracy: 1,
         micStars: null,
         micAccuracy: null,
-        exercises: [],
+        exercises: [
+          expect.objectContaining({ exerciseId: 'm11-quiz', stars: 3 }),
+          expect.objectContaining({ exerciseId: 'M11-3', stars: 3 }),
+        ],
       }),
     )
+  })
+
+  it('plays reviews from earlier lessons, marked "Recapitulare", and chooses them again on "Repetă"', async () => {
+    const reviewStep = lessonSchema.shape.steps.parse([
+      {
+        type: 'multipleChoice',
+        promptRo: 'Care e coarda Re?',
+        answers: [{ textRo: 'a' }, { textRo: 'b' }],
+        correct: 0,
+      },
+    ])[0] as Lesson['steps'][number]
+    const reviews = vi
+      .fn()
+      .mockResolvedValue([{ step: reviewStep, lessonId: 'M4', exerciseId: 'M4-2' }])
+    const { user } = renderPlayer({ reviews })
+    await user.click(await screen.findByRole('button', { name: ro.common.continue }))
+    for (let i = 0; i < 2; i++) {
+      await user.click(screen.getByRole('button', { name: 'Bun' }))
+      await user.click(bottomButton(ro.common.check))
+      await user.click(bottomButton(ro.common.continue))
+    }
+    expect(heading()).toHaveTextContent('Care e coarda Re?')
+    expect(
+      screen.getByText(`${ro.player.review} · ${ro.player.eyebrow.multipleChoice}`),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Bun' }))
+    await user.click(bottomButton(ro.common.check))
+    await user.click(bottomButton(ro.common.continue))
+    await user.click(screen.getByRole('button', { name: 'mic 3' }))
+    await user.click(bottomButton(ro.common.continue))
+
+    await screen.findByRole('heading', { name: ro.result.title[3] })
+    expect(await repo.listExerciseResults('M4')).toEqual([
+      expect.objectContaining({ exerciseId: 'M4-2', stars: 3, review: true }),
+    ])
+    expect(await repo.listExerciseResults('M11')).toHaveLength(3)
+    expect(reviews).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: ro.result.repeat }))
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Patru note')
+    expect(reviews).toHaveBeenCalledTimes(2)
+  })
+
+  it('starts without reviews when choosing them fails', async () => {
+    const reviews = vi.fn().mockRejectedValue(new Error('no db'))
+    renderPlayer({ reviews })
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Patru note')
   })
 })

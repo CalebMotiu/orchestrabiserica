@@ -26,7 +26,12 @@ export interface SettingsState extends SettingsMap {
   setVolume(volume: number): Promise<void>
   setMetronomeSound(sound: MetronomeSound): Promise<void>
   setMicSensitivity(sensitivity: number): Promise<void>
+  /** Saved by the latency calibration (E7-04); clamped to ±LATENCY_OFFSET_LIMIT_MS. */
+  setLatencyOffsetMs(ms: number): Promise<void>
 }
+
+/** Larger offsets are measurement errors, not real device latency. */
+export const LATENCY_OFFSET_LIMIT_MS = 400
 
 export type SettingsStore = UseBoundStore<StoreApi<SettingsState>>
 
@@ -85,6 +90,13 @@ export function createSettingsStore(
       setVolume: (volume) => save('volume', clampProgress(volume)),
       setMetronomeSound: (sound) => save('metronomeSound', sound),
       setMicSensitivity: (sensitivity) => save('micSensitivity', clampProgress(sensitivity)),
+      setLatencyOffsetMs: (ms) =>
+        save(
+          'latencyOffsetMs',
+          Number.isFinite(ms)
+            ? Math.round(Math.min(LATENCY_OFFSET_LIMIT_MS, Math.max(-LATENCY_OFFSET_LIMIT_MS, ms)))
+            : 0,
+        ),
     }
   })
 }

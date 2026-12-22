@@ -37,10 +37,22 @@ export function roleOf(step: Step): StepRole {
 
 export interface QueueItem {
   step: Step
-  /** Position in the lesson (steps, then the mic exercise): the step's identity. */
+  /**
+   * The step's identity: its position in the lesson (steps, then the mic
+   * exercise); reviews are numbered after them.
+   */
   stepIndex: number
   /** A second try of a step answered wrong. */
   retry: boolean
+  /** An exercise from an earlier lesson ("Recapitulare", E6-10). */
+  review?: { lessonId: string; exerciseId: string }
+}
+
+/** A review to play, as chosen by pickReviews (E6-10). */
+export interface SessionReview {
+  step: Step
+  lessonId: string
+  exerciseId: string
 }
 
 export interface SessionState {
@@ -58,14 +70,25 @@ export interface SessionState {
 
 export type SessionAction = { type: 'answer'; outcome: StepOutcome } | { type: 'continue' }
 
-export function lessonItems(lesson: Lesson): QueueItem[] {
-  const steps = lesson.micExercise ? [...lesson.steps, lesson.micExercise] : lesson.steps
-  return steps.map((step, stepIndex) => ({ step, stepIndex, retry: false }))
+/** The lesson's steps, then the reviews, then the mic exercise. */
+export function lessonItems(lesson: Lesson, reviews: readonly SessionReview[] = []): QueueItem[] {
+  const steps = lesson.steps.map((step, stepIndex) => ({ step, stepIndex, retry: false }))
+  const firstReview = lesson.steps.length + 1
+  const review = reviews.map(({ step, lessonId, exerciseId }, k) => ({
+    step,
+    stepIndex: firstReview + k,
+    retry: false,
+    review: { lessonId, exerciseId },
+  }))
+  const mic = lesson.micExercise
+    ? [{ step: lesson.micExercise, stepIndex: lesson.steps.length, retry: false }]
+    : []
+  return [...steps, ...review, ...mic]
 }
 
-export function startSession(lesson: Lesson): SessionState {
+export function startSession(lesson: Lesson, reviews: readonly SessionReview[] = []): SessionState {
   return {
-    queue: lessonItems(lesson),
+    queue: lessonItems(lesson, reviews),
     position: 0,
     phase: 'answering',
     outcome: undefined,
@@ -128,6 +151,9 @@ export interface ExerciseScore {
   exerciseId: string
   stars: Stars
   accuracy: number
+  /** Reviews: the lesson the exercise comes from (else the lesson played). */
+  lessonId?: string
+  review?: boolean
 }
 
 export interface SessionScore {
@@ -136,7 +162,7 @@ export interface SessionScore {
   /** Mean of the mic steps' stars (rounded), or null without mic steps. */
   micStars: number | null
   micAccuracy: number | null
-  /** One row per graded step, for exerciseResults (E5-01) and reviews (E6-10). */
+  /** One row per graded step (reviews included), for exerciseResults (E5-01) and reviews (E6-10). */
   exercises: ExerciseScore[]
 }
 
@@ -152,12 +178,17 @@ export function scoreSession(lesson: Lesson, state: SessionState): SessionScore 
   const micAccuracy: number[] = []
   const exercises: ExerciseScore[] = []
 
-  lessonItems(lesson).forEach(({ step, stepIndex }) => {
+  state.queue.forEach(({ step, stepIndex, retry, review }) => {
     const role = roleOf(step)
     const outcome = state.firstAttempts[stepIndex]
-    if (role === 'explain' || !outcome || outcome.skipped) return
+    if (retry || role === 'explain' || !outcome || outcome.skipped) return
     const score = scoreOf(outcome)
     let stars = starsForScore(score)
+    if (review) {
+      // Saved to the exercise's own history; the lesson's stars are about this lesson.
+      exercises.push({ ...review, review: true, stars, accuracy: outcome.accuracy ?? score })
+      return
+    }
     if (role === 'interactive') {
       interactive.push(score)
     } else {

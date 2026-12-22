@@ -13,11 +13,12 @@
  */
 import { z } from 'zod'
 import { INSTRUMENTS, getInstrument } from '@/content/instruments'
-import { parseChordSymbol } from '@/core/chords'
+import { formatChordSymbol, parseChordSymbol, transposeChord, type Chord } from '@/core/chords'
 import { parse as parsePitch } from '@/core/pitch'
 import { TIME_SIGNATURES, measureTicks, parseDuration, parseEvents, ticksOf } from '@/core/rhythm'
-import { parseKey } from '@/core/scales'
+import { degreeOf, formatKey, parseKey } from '@/core/scales'
 import type { InstrumentId } from '@/i18n/ro'
+import { chordShapeOf } from './steps/explainModel'
 
 // ---------------------------------------------------------------------------
 // Musical values, written as strings and parsed with the E3 parsers.
@@ -137,8 +138,10 @@ export const explainStepSchema = z.strictObject({
 
 const answerSchema = z.union([
   z.strictObject({ textRo }),
-  z.strictObject({ chord: chordSchema }),
-  z.strictObject({ note: noteSchema }),
+  /** A chord: its symbol (G, Am) or, on guitar, its diagram. */
+  z.strictObject({ chord: chordSchema, show: z.enum(['symbol', 'diagram']).default('symbol') }),
+  /** A note: its name (Do-Re-Mi) or the note on a small staff. */
+  z.strictObject({ note: noteSchema, show: z.enum(['name', 'staff']).default('name') }),
 ])
 
 export const multipleChoiceStepSchema = z
@@ -155,6 +158,8 @@ export const multipleChoiceStepSchema = z
         z.strictObject({ kind: z.literal('sound'), sound: soundSchema }),
       ])
       .optional(),
+    /** Small caption under the prompt, e.g. "Nota e cântată pe coarda Mi." */
+    hintRo: textRo.optional(),
     answers: z.array(answerSchema).min(2).max(4),
     /** Index in `answers` of the right one (answers are shuffled at runtime). */
     correct: z.number().int().min(0),
@@ -218,35 +223,64 @@ export const rhythmTapStepSchema = z.strictObject({
   countInMeasures: z.number().int().min(0).max(2).default(1),
 })
 
-export const buildStepSchema = z.strictObject({
-  type: z.literal('build'),
-  id: stepId,
-  promptRo: textRo,
-  task: z.discriminatedUnion('mode', [
-    /** Tap the notes of a scale in order. */
-    z.strictObject({
-      mode: z.literal('scale'),
-      tonic: noteSchema,
-      scale: z.enum(['major', 'minor']),
-      input: z.enum(['fretboard', 'buttons']).default('buttons'),
-    }),
-    /** Pick the notes of a chord. */
-    z.strictObject({ mode: z.literal('chord'), chord: chordSchema }),
-    /** Write the degree (I, IV, V…) under each chord. */
-    z.strictObject({
-      mode: z.literal('degrees'),
-      key: keySchema,
-      chords: z.array(chordSchema).min(1),
-    }),
-    /** Given chords in one key, pick them in another. */
-    z.strictObject({
-      mode: z.literal('transpose'),
-      fromKey: keySchema,
-      toKey: keySchema,
-      chords: z.array(chordSchema).min(1),
-    }),
-  ]),
-})
+export const buildStepSchema = z
+  .strictObject({
+    type: z.literal('build'),
+    id: stepId,
+    promptRo: textRo,
+    task: z.discriminatedUnion('mode', [
+      /** Tap the notes of a scale in order. */
+      z.strictObject({
+        mode: z.literal('scale'),
+        tonic: noteSchema,
+        scale: z.enum(['major', 'minor']),
+        input: z.enum(['fretboard', 'buttons']).default('buttons'),
+        /** Frets shown when building on the fretboard; default first position. */
+        fretRange: z.tuple([z.number().int().min(0), z.number().int().min(1)]).optional(),
+      }),
+      /** Pick the notes of a chord. */
+      z.strictObject({ mode: z.literal('chord'), chord: chordSchema }),
+      /** Write the degree (I, IV, V…) under each chord. */
+      z.strictObject({
+        mode: z.literal('degrees'),
+        key: keySchema,
+        chords: z.array(chordSchema).min(1),
+      }),
+      /** Given chords in one key, pick them in another. */
+      z.strictObject({
+        mode: z.literal('transpose'),
+        fromKey: keySchema,
+        toKey: keySchema,
+        chords: z.array(chordSchema).min(1),
+      }),
+    ]),
+  })
+  .superRefine(({ task }, ctx) => {
+    if (task.mode === 'degrees') {
+      task.chords.forEach((chord, i) => {
+        if (degreeOf({ ...chord.root, octave: 4 }, task.key) === null) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['task', 'chords', i],
+            message: `${formatChordSymbol(chord)} is not on a degree of ${formatKey(task.key)}`,
+          })
+        }
+      })
+    }
+    if (task.mode === 'transpose') {
+      task.chords.forEach((chord, i) => {
+        try {
+          transposeChord(chord, task.fromKey, task.toKey)
+        } catch (error) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['task', 'chords', i],
+            message: error instanceof Error ? error.message : String(error),
+          })
+        }
+      })
+    }
+  })
 
 export const micNotesStepSchema = z.strictObject({
   type: z.literal('micNotes'),
@@ -339,6 +373,10 @@ export const lessonSchema = z.strictObject({
   kind: z.enum(['normal', 'recap', 'exam']).default('normal'),
   steps: z.array(stepSchema).min(1),
   micExercise: micExerciseSchema.optional(),
+  /** Earlier lessons whose exercises come back as reviews here (E6-10). */
+  reviewFrom: z
+    .array(z.string().regex(LESSON_ID_RE, 'lesson id must look like M1 or C14'))
+    .optional(),
 })
 
 export const unitSchema = z.strictObject({
@@ -379,13 +417,95 @@ export function lessonIdProblems(
   return problems
 }
 
+/**
+ * Chord shapes the content relies on must exist for the course's instrument (only
+ * guitar has them, E3-06): a multiple-choice diagram (the explanation step can fall
+ * back to the chord's name, but in a question the name would give the answer away),
+ * and a fretboard-tap chord without its own positions.
+ */
+export function diagramProblems(
+  instrument: InstrumentId,
+  units: readonly { lessons: readonly { steps: readonly Step[] }[] }[],
+): IdProblem[] {
+  const problems: IdProblem[] = []
+  const check = (chord: Chord, path: (string | number)[]) => {
+    if (!chordShapeOf(chord, instrument)) {
+      problems.push({
+        path,
+        message: `no ${instrument} chord diagram for ${formatChordSymbol(chord)}`,
+      })
+    }
+  }
+  units.forEach((unit, u) =>
+    unit.lessons.forEach((lesson, l) =>
+      lesson.steps.forEach((step, s) => {
+        const at = ['units', u, 'lessons', l, 'steps', s]
+        if (
+          step.type === 'fretboardTap' &&
+          step.target.kind === 'chord' &&
+          !step.target.positions &&
+          !chordShapeOf(step.target.chord, instrument)
+        ) {
+          problems.push({
+            path: [...at, 'target'],
+            message: `no ${instrument} shape for ${formatChordSymbol(step.target.chord)}: give the positions`,
+          })
+        }
+        if (step.type !== 'multipleChoice') return
+        if (step.prompt?.kind === 'chordDiagram') check(step.prompt.chord, [...at, 'prompt'])
+        step.answers.forEach((answer, a) => {
+          if ('chord' in answer && answer.show === 'diagram') {
+            check(answer.chord, [...at, 'answers', a])
+          }
+        })
+      }),
+    ),
+  )
+  return problems
+}
+
+/** reviewFrom names lessons that exist and come earlier in the course. */
+export function reviewFromProblems(
+  units: readonly { lessons: readonly { id: string; reviewFrom?: readonly string[] }[] }[],
+): IdProblem[] {
+  const order = units.flatMap((u) => u.lessons.map((l) => l.id))
+  const problems: IdProblem[] = []
+  units.forEach((unit, u) =>
+    unit.lessons.forEach((lesson, l) =>
+      lesson.reviewFrom?.forEach((id, r) => {
+        const path = ['units', u, 'lessons', l, 'reviewFrom', r]
+        const at = order.indexOf(id)
+        if (at === -1) problems.push({ path, message: `no lesson ${id} in this course` })
+        else if (at >= order.indexOf(lesson.id)) {
+          problems.push({ path, message: `${id} does not come before ${lesson.id}` })
+        }
+      }),
+    ),
+  )
+  return problems
+}
+
+/** Every course-wide rule: lesson ids, chord diagrams in questions, reviewFrom. */
+export function courseProblems(
+  instrument: InstrumentId,
+  units: readonly {
+    lessons: readonly { id: string; steps: readonly Step[]; reviewFrom?: readonly string[] }[]
+  }[],
+): IdProblem[] {
+  return [
+    ...lessonIdProblems(instrument, units),
+    ...diagramProblems(instrument, units),
+    ...reviewFromProblems(units),
+  ]
+}
+
 export const courseSchema = z
   .strictObject({
     instrument: z.enum(instrumentIds),
     units: z.array(unitSchema),
   })
   .superRefine((course, ctx) => {
-    for (const { path, message } of lessonIdProblems(course.instrument, course.units)) {
+    for (const { path, message } of courseProblems(course.instrument, course.units)) {
       ctx.addIssue({ code: 'custom', path, message })
     }
   })

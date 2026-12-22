@@ -10,7 +10,7 @@ import type { InstrumentId } from '@/i18n/ro'
 import {
   ContentError,
   describePath,
-  lessonIdProblems,
+  courseProblems,
   validateUnit,
   type Course,
   type Lesson,
@@ -95,8 +95,8 @@ export function createContentLoader(importers: UnitImporters): ContentLoader {
 
     async loadCourse(instrument) {
       const loaded = await Promise.all(entriesOf(instrument).map(loadEntry))
-      // Units are validated one by one; add the course-wide id rules.
-      const problems = lessonIdProblems(instrument, loaded)
+      // Units are validated one by one; add the course-wide rules.
+      const problems = courseProblems(instrument, loaded)
       if (problems.length > 0) {
         const course = { instrument, units: loaded }
         throw new ContentError(
