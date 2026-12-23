@@ -72,7 +72,7 @@ describe('routing', () => {
     '/instrument/banjo',
     '/instrument/piano',
     '/lesson/piano/P1',
-    '/lesson/mandolin/M1', // no lesson files yet (E8)
+    '/lesson/mandolin/M99', // no such lesson
   ])('shows not-found for %s', async (path) => {
     renderRoute(path)
     expect(await screen.findByRole('heading', { name: ro.notFound.title })).toBeInTheDocument()

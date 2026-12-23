@@ -400,6 +400,8 @@ export const ro = {
       micNotes: 'Cântă la microfon',
       micTremolo: 'Tremolo la microfon',
       micChords: 'Acorduri la microfon',
+      micSound: 'Ciupește o coardă',
+      micTune: 'Acordează',
     },
     retry: 'Încă o dată',
     /** Eyebrow of an exercise from an earlier lesson (E6-10). */
@@ -560,6 +562,184 @@ export const ro = {
     stopped: 'Metronom oprit',
     getReady: 'Pregătește-te…',
     summary: (bpm: number, beats: number) => `${bpm} BPM · ${beats}/4`,
+  },
+  /** E7-01, E7-08 — Microphone: permission, help when blocked, level, noise. */
+  mic: {
+    permissionTitle: 'Pornim microfonul?',
+    permissionText: 'Avem nevoie de microfon ca să te auzim cântând. Nu înregistrăm nimic.',
+    permissionPoints: [
+      'Sunetul rămâne pe telefonul tău.',
+      'Telefonul te întreabă imediat: apasă „Permite”.',
+      'Microfonul se oprește singur când ieși din exercițiu.',
+    ],
+    start: 'Pornește microfonul',
+    asking: 'Apasă „Permite” când te întreabă telefonul.',
+    notNow: 'Nu acum',
+    deniedTitle: 'Nu te auzim încă',
+    deniedText: 'Microfonul e blocat pentru aplicație. Îl pornești în câțiva pași.',
+    platforms: { android: 'Android', ios: 'iPhone' },
+    /** How to allow the mic again, in the browser and in the installed app. */
+    deniedSteps: {
+      android: [
+        'Apasă pe lacătul de lângă adresa paginii, sus.',
+        'Alege Permisiuni, apoi Microfon.',
+        'Alege Permite și revino aici.',
+      ],
+      androidInstalled: [
+        'Deschide Chrome și apasă ⋮ (sus, în dreapta), apoi Setări.',
+        'Alege Setări pentru site-uri, apoi Microfon.',
+        'Găsește OrchestraBiserica, alege Permite și revino aici.',
+      ],
+      ios: [
+        'Apasă pe „aA” din bara cu adresa paginii.',
+        'Alege Setări site web, apoi Microfon.',
+        'Alege Permite și revino aici.',
+      ],
+      iosInstalled: [
+        'Deschide Setări pe iPhone, apoi Safari.',
+        'Coboară la Microfon și alege Întreabă sau Permite.',
+        'Închide aplicația de tot și deschide-o din nou.',
+      ],
+    },
+    busyTitle: 'Microfonul e ocupat',
+    busyText:
+      'Altă aplicație folosește acum microfonul (un apel, o înregistrare). Închide-o și încearcă din nou.',
+    askHelp: 'Nu reușești? Roagă un părinte sau dirijorul să te ajute.',
+    retry: 'Încearcă din nou',
+    skip: 'Continuă fără verificare',
+    unsupportedTitle: 'Microfonul nu merge aici',
+    unsupported: {
+      insecure: 'Pagina trebuie deschisă cu https ca microfonul să meargă.',
+      noApi:
+        'Browserul acesta nu poate folosi microfonul. Încearcă în Chrome (Android) sau Safari (iPhone).',
+      noDevice: 'Nu am găsit niciun microfon pe acest dispozitiv.',
+      blocked: 'Microfonul e blocat.',
+      busy: 'Microfonul e ocupat.',
+      failed: 'Microfonul nu a pornit. Încearcă din nou.',
+    },
+    hearing: 'Te aud',
+    notHearing: 'Nu te aud încă',
+    hears: (note: string) => `Aud: ${note}`,
+    playLouder: 'Cântă mai tare sau apropie telefonul.',
+    tooNoisy: 'Prea mult zgomot în jur. Caută un loc mai liniștit.',
+    level: 'Nivelul sunetului',
+    measuring: 'Ascult liniștea din cameră…',
+  },
+  /** E7-03, E7-05, E7-07 — Mic exercises, shared parts. */
+  micExercise: {
+    tempo: (bpm: number, timeSig: string) => `${bpm} BPM · ${timeSig}`,
+    start: 'Pornește',
+    pause: 'Pauză',
+    slower: 'Mai încet',
+    faster: 'Mai repede',
+    tempoLabel: (bpm: number, lesson: number) =>
+      bpm === lesson ? `Tempo: ${bpm} BPM` : `Tempo: ${bpm} BPM (în lecție: ${lesson})`,
+    percent: (ratio: number) => `${Math.round(ratio * 100)}%`,
+    beat: (n: number, total: number) => `timpul ${n} din ${total}`,
+    listen: 'Ascultă',
+  },
+  /** E7-03 — Play the notes. */
+  micNotes: {
+    practice: 'Exersează fără metronom',
+    practiceHint: 'Te aștept la fiecare notă. Fără metronom primești cel mult o stea.',
+    firstNote: (note: string, where: string) => `Prima notă: ${note}, ${where}`,
+    heardInstead: (heard: string, expected: string) => `Ai cântat ${heard}, nu ${expected}.`,
+    summary: (notes: number, timing: number) =>
+      `Note corecte: ${Math.round(notes * 100)}% · La timp: ${Math.round(timing * 100)}%`,
+    practiceSummary: (notes: number) =>
+      `Note corecte din prima: ${Math.round(notes * 100)}%. Cu metronomul poți lua mai multe stele.`,
+    restErrors: (n: number) => `Ai cântat în pauză ${times(n)}.`,
+    marks: { correct: 'corect', wrong: 'greșit', missed: 'ratat' },
+    noteStatus: (n: number, note: string, mark: string) => `Nota ${n}, ${note}: ${mark}`,
+  },
+  /** E8-01 — M1: pluck any string. */
+  micSound: {
+    heard: (n: number, total: number) => `Am auzit ${n} din ${total}`,
+    waiting: 'Ciupește o coardă…',
+    done: 'Te aud! Instrumentul tău sună.',
+    pluck: (n: number) => `Ciupitura ${n}`,
+  },
+  /** E8-01 — M2: tune the strings. */
+  micTune: {
+    tuneString: (name: string) => `Acordează coarda ${name}`,
+    holdHint: 'Ține coarda să sune până rămâne verde.',
+    tuned: 'Acordată!',
+    done: 'Toate corzile sunt acordate.',
+    progress: (n: number, total: number) => `${n} din ${total} corzi acordate`,
+  },
+  /** E7-05 — Tremolo. */
+  micTremolo: {
+    speed: 'Viteză',
+    regularity: 'Regularitate',
+    levels: { good: 'Bună', close: 'Aproape', low: 'Mai exersează' },
+    speedValue: (strokes: number) => `${strokes.toFixed(1).replace('.', ',')} lovituri/s`,
+    regularityValue: (level: string, percent: number) => `${level} · ${percent}%`,
+    holdNote: (note: string) => `Ține nota ${note} în tremolo`,
+    tips: {
+      slow: 'Mai repede: lovituri scurte, din încheietură.',
+      uneven: 'Încheietura mai moale: loviturile să fie la fel de dese.',
+      wrongNote: 'Verifică nota: apasă coarda și căsuța din portativ.',
+      good: 'Foarte bine! Ține-o tot așa.',
+    },
+    summary: (speed: number, regularity: number) =>
+      `Viteză: ${speed.toFixed(1).replace('.', ',')} lovituri/s · Regularitate: ${Math.round(regularity * 100)}%`,
+    noteHeld: 'Nota a fost cea bună.',
+    noteNotHeld: 'Nota nu a fost cea din portativ.',
+    open: (string: string) => `Coarda ${string} liberă`,
+    fretted: (string: string, fret: number) => `Coarda ${string}, căsuța ${fret}`,
+  },
+  /** E7-07 — Chord changes. */
+  micChords: {
+    now: 'Acum',
+    next: 'Urmează',
+    measure: (n: number, total: number) => `Măsura ${n} din ${total}`,
+    heard: (chord: string) => `Aud: ${chord}`,
+    summary: (chords: number, changes: number, rhythm: number) =>
+      `Acorduri: ${Math.round(chords * 100)}% · Schimbări la timp: ${Math.round(changes * 100)}% · Ritm: ${Math.round(rhythm * 100)}%`,
+    fingerpickingSummary: (chords: number) => `Acorduri recunoscute: ${Math.round(chords * 100)}%`,
+    marks: { correct: 'acord bun', wrong: 'alt acord', missed: 'nu s-a auzit' },
+    measureStatus: (n: number, chord: string, mark: string) => `Măsura ${n}, ${chord}: ${mark}`,
+  },
+  /** E7-04 — Latency calibration (Settings). */
+  calibration: {
+    title: 'Sincronizare',
+    label: 'Întârzierea dispozitivului',
+    value: (ms: number) => (ms === 0 ? 'nemăsurată' : `${ms > 0 ? '+' : '−'}${Math.abs(ms)} ms`),
+    hint: 'Ca aplicația să știe exact când cânți pe bătaie. Fă-o o dată pe fiecare telefon.',
+    open: 'Calibrează',
+    intro: (clicks: number) =>
+      `Vei auzi ${plural(clicks, 'clic', 'clicuri')} după numărătoare. Ciupește o coardă (sau bate din palme) exact pe fiecare clic.`,
+    start: 'Pornește',
+    listening: (n: number, total: number) => `Clicul ${n} din ${total}`,
+    result: (ms: number) => `Am măsurat ${ms} ms.`,
+    save: 'Salvează',
+    again: 'Încă o dată',
+    reset: 'Pune la zero',
+    failed: {
+      tooFew: 'Nu te-am auzit destul. Cântă mai tare, pe fiecare clic, și încearcă din nou.',
+      scattered: 'Loviturile n-au fost la fel față de clicuri. Mai încearcă o dată, cât mai exact.',
+    },
+    close: 'Închide',
+  },
+  /** E7-02 — Tuner screen. */
+  tuner: {
+    auto: 'Auto',
+    autoHint: 'Găsește singur coarda pe care o ciupești',
+    tooLow: 'Prea jos',
+    tooHigh: 'Prea sus',
+    inTune: 'Acordat',
+    lowHint: 'Prea jos: strânge puțin cheia.',
+    highHint: 'Prea sus: slăbește puțin cheia.',
+    strings: 'Coarda',
+    waiting: 'Ciupește o coardă…',
+    reading: (hz: number, cents: number) =>
+      `${formatNumber(Math.round(hz))} Hz · ${cents > 0 ? '+' : cents < 0 ? '−' : ''}${plural(Math.abs(cents), 'cent', 'cenți')}`,
+    stringButton: (name: string) => `Coarda ${name}: ascult-o și acord-o`,
+    needle: (cents: number) =>
+      cents === 0
+        ? 'Exact pe notă'
+        : `${plural(Math.abs(cents), 'cent', 'cenți')} ${cents < 0 ? 'prea jos' : 'prea sus'}`,
+    instrument: 'Instrumentul',
   },
   ui: {
     progress: 'Progres',

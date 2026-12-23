@@ -315,6 +315,8 @@ function Feedback({
     )
   }
   const explain = roleOf(item.step) === 'explain'
+  // Mic exercises bring their own bar (Pornește / Pauză) and finish by themselves.
+  if (roleOf(item.step) === 'mic') return null
   return (
     <BottomCta>
       <Button block size="lg" disabled={!primary} onClick={primary}>

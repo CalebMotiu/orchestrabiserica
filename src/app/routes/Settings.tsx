@@ -22,6 +22,7 @@ import {
 } from '@/features/progress/backup'
 import { reloadStores } from '@/features/progress/hydrate'
 import { useSettingsStore } from '@/features/progress/settingsStore'
+import { LatencyCalibration } from '@/features/mic/LatencyCalibration'
 import * as repo from '@/db/repo'
 import { ro } from '@/i18n/ro'
 import { cn } from '@/lib/cn'
@@ -48,7 +49,10 @@ export function Component() {
   const volume = useSettingsStore((s) => s.volume)
   const metronomeSound = useSettingsStore((s) => s.metronomeSound)
   const micSensitivity = useSettingsStore((s) => s.micSensitivity)
-  const { setVolume, setMetronomeSound, setMicSensitivity } = useSettingsStore.getState()
+  const latencyOffsetMs = useSettingsStore((s) => s.latencyOffsetMs)
+  const { setVolume, setMetronomeSound, setMicSensitivity, setLatencyOffsetMs } =
+    useSettingsStore.getState()
+  const [calibrating, setCalibrating] = useState(false)
 
   const fileInput = useRef<HTMLInputElement>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -166,6 +170,26 @@ export function Component() {
           marks={ro.settings.micLevels}
         />
         <p className="text-small text-ink-muted">{ro.settings.micHint}</p>
+        <hr className="border-line" />
+        <div className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-body">{ro.calibration.label}</p>
+            <p className="text-body font-extrabold" data-testid="latency-value">
+              {ro.calibration.value(latencyOffsetMs)}
+            </p>
+          </div>
+          <p className="text-small text-ink-muted">{ro.calibration.hint}</p>
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={() => setCalibrating(true)}>
+              {ro.calibration.open}
+            </Button>
+            {latencyOffsetMs !== 0 && (
+              <Button variant="ghost" onClick={() => void setLatencyOffsetMs(0)}>
+                {ro.calibration.reset}
+              </Button>
+            )}
+          </div>
+        </div>
       </Section>
 
       <Section title={ro.settings.progress}>
@@ -201,6 +225,17 @@ export function Component() {
           <p className="text-body text-ink-muted">{ro.settings.version(__APP_VERSION__)}</p>
         </div>
       </Section>
+
+      <Modal open={calibrating} onClose={() => setCalibrating(false)} title={ro.calibration.title}>
+        {calibrating && (
+          <LatencyCalibration
+            onSave={(ms) => {
+              void setLatencyOffsetMs(ms)
+              setCalibrating(false)
+            }}
+          />
+        )}
+      </Modal>
 
       <Modal
         open={pending !== null}

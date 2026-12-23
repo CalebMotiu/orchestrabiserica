@@ -175,3 +175,14 @@
   fill: var(--ob-hl);
   stroke: var(--ob-hl);
 }
+/* E7-03: notes played right / wrong in mic exercises (tokens success, error). */
+.ob-staff-ok text,
+.ob-staff-ok path {
+  fill: #237a35;
+  stroke: #237a35;
+}
+.ob-staff-bad text,
+.ob-staff-bad path {
+  fill: #c92a2a;
+  stroke: #c92a2a;
+}

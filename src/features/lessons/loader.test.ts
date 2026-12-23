@@ -51,7 +51,7 @@ describe('content loader', () => {
     const { map, calls } = importers(FILES)
     const loader = createContentLoader(map)
     const first = await loader.loadUnit('mandolin', 'unit-03')
-    expect(first.lessons[0]?.steps).toHaveLength(17)
+    expect(first.lessons[0]?.steps).toHaveLength(19)
     expect(await loader.loadUnit('mandolin', 'unit-03')).toBe(first)
     expect(calls).toEqual({ '/src/content/mandolin/unit-03.ts': 1 })
     await expect(loader.loadUnit('mandolin', 'unit-09')).rejects.toThrow('No unit unit-09')

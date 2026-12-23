@@ -189,6 +189,13 @@ class Checker {
       case 'micChords':
         step.measures.forEach((c, i) => this.chord(c, [...path, 'measures', i]))
         break
+      case 'micTune':
+        step.strings.forEach((string, i) =>
+          this.position({ string, fret: 0 }, [...path, 'strings', i]),
+        )
+        break
+      case 'micSound':
+        break
       case 'build':
         if (step.task.mode === 'scale' && step.task.input === 'fretboard')
           this.scaleOnBoard(step.task, [...path, 'task'])
@@ -249,6 +256,60 @@ export function musicProblems(
     }),
   )
   return checker.problems
+}
+
+/** The notes an exercise makes the child read or play (explain steps may preview more). */
+function exerciseNotes(step: Step): Pitch[] {
+  const fromEvents = (events: readonly MusicEvent[]) =>
+    events.flatMap((e) => (e.kind === 'note' ? e.pitches : []))
+  switch (step.type) {
+    case 'staffRead':
+      return step.notePool
+    case 'fretboardTap':
+      return step.target.kind === 'note' ? [step.target.note] : []
+    case 'rhythmTap':
+    case 'micNotes':
+    case 'micTremolo':
+      return fromEvents(step.events)
+    case 'multipleChoice':
+      return step.answers.flatMap((a) => ('note' in a ? [a.note] : []))
+    default:
+      return []
+  }
+}
+
+/**
+ * E8-03 — Exercises use only notes introduced so far. A lesson lists what it
+ * teaches in `introduces`; the rule starts with the first lesson that lists
+ * any (the earlier lessons, on the staff and the strings in general, are free).
+ */
+export function introducedProblems(units: readonly { lessons: readonly Lesson[] }[]): IdProblem[] {
+  const problems: IdProblem[] = []
+  const known = new Set<number>()
+  let active = false
+  units.forEach((unit, u) =>
+    unit.lessons.forEach((lesson, l) => {
+      if (lesson.introduces) {
+        active = true
+        lesson.introduces.forEach((p) => known.add(toMidi(p)))
+      }
+      if (!active) return
+      const at = ['units', u, 'lessons', l]
+      const check = (step: Step, path: Path) => {
+        for (const pitch of exerciseNotes(step)) {
+          if (!known.has(toMidi(pitch))) {
+            problems.push({
+              path,
+              message: `${format(pitch)} has not been introduced yet in ${lesson.id} or the lessons before it`,
+            })
+          }
+        }
+      }
+      lesson.steps.forEach((step, s) => check(step, [...at, 'steps', s]))
+      if (lesson.micExercise) check(lesson.micExercise, [...at, 'micExercise'])
+    }),
+  )
+  return problems
 }
 
 /** Lesson numbers run 1, 2, 3… across the units, in order (M1, M2…; ids with another prefix are left to lessonIdProblems). */

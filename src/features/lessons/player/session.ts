@@ -29,7 +29,7 @@ export type StepRole = 'explain' | 'interactive' | 'mic'
 
 export function roleOf(step: Step): StepRole {
   if (step.type === 'explain') return 'explain'
-  if (step.type === 'micNotes' || step.type === 'micTremolo' || step.type === 'micChords') {
+  if (step.type.startsWith('mic')) {
     return 'mic'
   }
   return 'interactive'

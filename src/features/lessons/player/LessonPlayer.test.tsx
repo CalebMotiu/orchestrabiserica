@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { act, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -260,7 +260,7 @@ describe('lesson player', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('plays the real steps and passes placeholder steps without scoring them', async () => {
+  it('plays the real steps; a mic exercise skipped with "Nu acum" passes without a score', async () => {
     const finish = vi.fn(() => new Promise<never>(() => {}))
     const { user } = renderPlayer({ steps: DEFAULT_STEPS, finish })
     await user.click(bottomButton(ro.common.continue))
@@ -272,11 +272,10 @@ describe('lesson player', () => {
     await user.click(screen.getByRole('button', { name: ro.fretboard.position('La', 5) }))
     await user.click(bottomButton(ro.common.check))
     await user.click(bottomButton(ro.common.continue))
-    expect(screen.getByText(ro.player.stepInProgress)).toBeInTheDocument()
-    for (let i = 0; i < 1; i++) {
-      await act(async () => {})
-      await user.click(bottomButton(ro.common.check))
-    }
+    // The mic exercise (E7-03) asks for the microphone first; its own bar replaces "Verifică".
+    expect(screen.getByRole('heading', { name: ro.mic.permissionTitle })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: ro.common.check })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: ro.mic.notNow }))
     expect(screen.getByRole('status')).toHaveTextContent(ro.player.saving)
     expect(finish).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -7,7 +7,7 @@
 import type { z } from 'zod'
 import { INSTRUMENTS } from '@/content/instruments'
 import type { InstrumentId } from '@/i18n/ro'
-import { musicProblems, sequenceProblems } from './contentChecks'
+import { introducedProblems, musicProblems, sequenceProblems } from './contentChecks'
 import { courseProblems, unitSchema, type IdProblem, type Unit } from './schema'
 
 export interface ContentFile {
@@ -139,6 +139,7 @@ export async function validateContentFiles(files: readonly ContentFile[]): Promi
     const found: IdProblem[] = [
       ...courseProblems(instrument, parsedUnits),
       ...musicProblems(instrument, parsedUnits),
+      ...introducedProblems(parsedUnits),
       // A unit that did not load leaves a gap: the numbering is checked once all load.
       ...(course.complete ? sequenceProblems(instrument, parsedUnits) : []),
     ]

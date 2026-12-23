@@ -16,6 +16,7 @@ import { cn } from '@/lib/cn'
 import type { StepOf } from '../schema'
 import type { StepProps } from '../player/steps'
 import { isFretted } from './explainModel'
+import { pickingArrows } from './picking'
 import { createRhythmClock } from './rhythmClock'
 import {
   MATCH_WINDOW,
@@ -155,6 +156,7 @@ export function RhythmTapStep({ step, instrument, outcome, onComplete }: StepPro
         <Staff
           events={events}
           timeSignature={timeSig}
+          strumArrows={step.picking ? pickingArrows(events, timeSig) : undefined}
           instrument={config}
           highlightIndex={current?.index}
         />

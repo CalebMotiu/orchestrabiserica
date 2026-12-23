@@ -9,6 +9,8 @@ import { playChord, playNote, playSequence, type PlaybackHandle } from '@/audio/
 import { ChordDiagram } from '@/components/instruments/ChordDiagram'
 import { Fretboard, type FretboardMarker } from '@/components/instruments/Fretboard'
 import { Staff } from '@/components/notation/Staff'
+import { TIME_SIGNATURES } from '@/core/rhythm'
+import { pickingArrows } from './picking'
 import { Button } from '@/components/ui/Button'
 import { SpeakerIcon, StopIcon } from '@/components/ui/icons'
 import { chordNameRo, displayChordSymbol } from '@/core/chords'
@@ -246,6 +248,11 @@ export function VisualCard({
           keySignature={visual.key}
           timeSignature={visual.timeSig}
           showNoteLabels={visual.showNoteLabels}
+          strumArrows={
+            visual.picking
+              ? pickingArrows(visual.events, visual.timeSig ?? TIME_SIGNATURES['4/4'])
+              : undefined
+          }
           instrument={config}
         />
       </div>

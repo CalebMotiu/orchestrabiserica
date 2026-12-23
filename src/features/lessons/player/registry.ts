@@ -7,10 +7,15 @@ import type { StepOf, StepType } from '../schema'
 import { BuildStep } from '../steps/BuildStep'
 import { ExplainStep } from '../steps/ExplainStep'
 import { FretboardTapStep } from '../steps/FretboardTapStep'
+import { MicChordsStep } from '../steps/MicChordsStep'
+import { MicNotesStep } from '../steps/MicNotesStep'
+import { MicSoundStep } from '../steps/MicSoundStep'
+import { MicTuneStep } from '../steps/MicTuneStep'
+import { MicTremoloStep } from '../steps/MicTremoloStep'
 import { MultipleChoiceStep } from '../steps/MultipleChoiceStep'
 import { RhythmTapStep } from '../steps/RhythmTapStep'
 import { StaffReadStep } from '../steps/StaffReadStep'
-import { PlaceholderStep, type StepProps } from './steps'
+import type { StepProps } from './steps'
 
 export type StepRegistry = { [T in StepType]: ComponentType<StepProps<StepOf<T>>> }
 
@@ -21,7 +26,9 @@ export const DEFAULT_STEPS: StepRegistry = {
   staffRead: StaffReadStep,
   rhythmTap: RhythmTapStep,
   build: BuildStep,
-  micNotes: PlaceholderStep,
-  micTremolo: PlaceholderStep,
-  micChords: PlaceholderStep,
+  micNotes: MicNotesStep,
+  micTremolo: MicTremoloStep,
+  micChords: MicChordsStep,
+  micSound: MicSoundStep,
+  micTune: MicTuneStep,
 }

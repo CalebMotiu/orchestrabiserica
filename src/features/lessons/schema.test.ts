@@ -44,7 +44,7 @@ describe('lesson schema', () => {
       ...(lesson.micExercise ? [lesson.micExercise.type] : []),
     ])
     expect([...used].sort()).toEqual([...STEP_TYPES].sort())
-    expect(STEP_TYPES).toHaveLength(9)
+    expect(STEP_TYPES).toHaveLength(11)
   })
 
   it('turns the compact spellings into E3 types', () => {
@@ -308,11 +308,13 @@ describe('lesson schema', () => {
       | 'micNotes'
       | 'micTremolo'
       | 'micChords'
+      | 'micSound'
+      | 'micTune'
     >()
     expectTypeOf<Lesson['kind']>().toEqualTypeOf<'normal' | 'recap' | 'exam'>()
     expectTypeOf<StepOf<'micNotes'>['events']>().toEqualTypeOf<MusicEvent[]>()
     expectTypeOf<NonNullable<Lesson['micExercise']>['type']>().toEqualTypeOf<
-      'micNotes' | 'micTremolo' | 'micChords'
+      'micNotes' | 'micTremolo' | 'micChords' | 'micSound' | 'micTune'
     >()
     // Authors write strings; the engine gets parsed values.
     expectTypeOf<

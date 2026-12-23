@@ -17,8 +17,15 @@ interface LessonData extends LessonLocation {
   reviews: () => Promise<ReviewItem[]>
 }
 
-/** Development only: ?demo plays the curriculum outline with stub steps. */
-async function demoLesson(instrument: InstrumentId, lessonId: string): Promise<LessonData | null> {
+/**
+ * Development only: ?demo plays the curriculum outline; ?demo=stub swaps the
+ * mic exercises for buttons that pick the stars.
+ */
+async function demoLesson(
+  instrument: InstrumentId,
+  lessonId: string,
+  stubMic: boolean,
+): Promise<LessonData | null> {
   const [{ demoUnits }, { STUB_STEPS }] = await Promise.all([
     import('./dev/lessonMapDemo'),
     import('./dev/stubSteps'),
@@ -32,7 +39,7 @@ async function demoLesson(instrument: InstrumentId, lessonId: string): Promise<L
     instrument,
     ...found,
     nextLessonId: lessons[index + 1]?.lesson.id,
-    steps: STUB_STEPS,
+    steps: stubMic ? STUB_STEPS : undefined,
     reviews: () => loadReviews(instrument, found.lesson, units),
   }
 }
@@ -41,8 +48,9 @@ async function demoLesson(instrument: InstrumentId, lessonId: string): Promise<L
 export async function loader({ params, request }: LoaderFunctionArgs): Promise<LessonData | null> {
   const info = getInstrument(params.instrument)
   if (!info || info.status !== 'active' || !params.lessonId) return null
-  if (import.meta.env.DEV && new URL(request.url).searchParams.has('demo')) {
-    return demoLesson(info.id, params.lessonId)
+  const search = new URL(request.url).searchParams
+  if (import.meta.env.DEV && search.has('demo')) {
+    return demoLesson(info.id, params.lessonId, search.get('demo') === 'stub')
   }
   const found = await contentLoader.loadLesson(info.id, params.lessonId)
   if (!found) return null

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { musicProblems, sequenceProblems } from './contentChecks'
+import { introducedProblems, musicProblems, sequenceProblems } from './contentChecks'
 import { lessonSchema, type LessonInput } from './schema'
 
 const course = (...steps: LessonInput['steps']) => [
@@ -92,5 +92,50 @@ describe('sequenceProblems', () => {
       path: ['units', 1, 'lessons', 0, 'id'],
       message: 'expected M3 after M2, found M2',
     })
+  })
+})
+
+describe('introducedProblems', () => {
+  const lesson = (id: string, introduces: string[] | undefined, ...steps: LessonInput['steps']) =>
+    lessonSchema.parse({ id, titleRo: 'x', summaryRo: 'y', introduces, steps })
+  const read = (...notePool: string[]) =>
+    ({ type: 'staffRead', promptRo: 'x', notePool, count: 5 }) as const
+  const explain = { type: 'explain', textRo: 'x' } as const
+  const run = (...lessons: ReturnType<typeof lesson>[]) =>
+    introducedProblems([{ lessons }]).map((p) => p.message)
+
+  it('is off until a lesson lists what it introduces', () => {
+    expect(run(lesson('M3', undefined, read('C5', 'D5')))).toEqual([])
+  })
+
+  it('accepts notes introduced in this or an earlier lesson', () => {
+    expect(
+      run(lesson('M11', ['A4', 'B4'], read('A4', 'B4')), lesson('M12', ['E5'], read('A4', 'E5'))),
+    ).toEqual([])
+  })
+
+  it('finds a note that comes too early, in a step and in the mic exercise', () => {
+    const early = lessonSchema.parse({
+      id: 'M11',
+      titleRo: 'x',
+      summaryRo: 'y',
+      introduces: ['A4'],
+      steps: [explain, read('A4', 'C5')],
+      micExercise: {
+        type: 'micNotes',
+        promptRo: 'x',
+        events: 'A4:q D5:q A4:h',
+        timeSig: '4/4',
+        bpm: 60,
+      },
+    })
+    expect(introducedProblems([{ lessons: [early] }]).map((p) => p.message)).toEqual([
+      'C5 has not been introduced yet in M11 or the lessons before it',
+      'D5 has not been introduced yet in M11 or the lessons before it',
+    ])
+  })
+
+  it('counts enharmonic spellings as the same note', () => {
+    expect(run(lesson('M25', ['F#4'], read('Gb4')))).toEqual([])
   })
 })

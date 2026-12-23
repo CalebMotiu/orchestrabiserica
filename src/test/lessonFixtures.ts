@@ -141,6 +141,8 @@ export const SAMPLE_LESSON = {
       bpm: 70,
       strum: { value: 'q', pattern: ['down', 'down', 'down', 'down'] },
     },
+    { type: 'micSound', promptRo: 'Ciupește orice coardă.', plucks: 3 },
+    { type: 'micTune', promptRo: 'Acordează coardele.', strings: [0, 1, 2, 3] },
   ],
   micExercise: {
     type: 'micNotes',

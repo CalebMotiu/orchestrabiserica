@@ -79,6 +79,8 @@ const staffSnippet = {
   key: keySchema.optional(),
   timeSig: timeSigSchema.optional(),
   showNoteLabels: z.boolean().optional(),
+  /** Down/up picking arrows under the notes (E8-05: eighths and sixteenths). */
+  picking: z.boolean().optional(),
 }
 
 /** Something to look at: a fretboard, a chord diagram, a staff snippet or an image. */
@@ -221,6 +223,8 @@ export const rhythmTapStepSchema = z.strictObject({
   timeSig: timeSigSchema,
   bpm: bpmSchema,
   countInMeasures: z.number().int().min(0).max(2).default(1),
+  /** Down/up picking arrows under the notes. */
+  picking: z.boolean().default(false),
 })
 
 export const buildStepSchema = z
@@ -292,6 +296,26 @@ export const micNotesStepSchema = z.strictObject({
   bpm: bpmSchema,
   /** Fretboard under the staff showing where the current note is played. */
   showFretboard: z.boolean().default(true),
+  /** Down/up picking arrows under the notes. */
+  picking: z.boolean().default(false),
+})
+
+/** E8-01 (M1) — Pluck any string: the app confirms it hears the sound. */
+export const micSoundStepSchema = z.strictObject({
+  type: z.literal('micSound'),
+  id: stepId,
+  promptRo: textRo,
+  /** How many separate plucks to hear. */
+  plucks: z.number().int().min(1).max(8).default(3),
+})
+
+/** E8-01 (M2) — The tuner flow: tune the given strings until each turns green. */
+export const micTuneStepSchema = z.strictObject({
+  type: z.literal('micTune'),
+  id: stepId,
+  promptRo: textRo,
+  /** Strings to tune, as indexes (0 = lowest string), in the order shown. */
+  strings: z.array(z.number().int().min(0)).min(1),
 })
 
 export const micTremoloStepSchema = z.strictObject({
@@ -349,6 +373,8 @@ export const stepSchema = z.discriminatedUnion('type', [
   micNotesStepSchema,
   micTremoloStepSchema,
   micChordsStepSchema,
+  micSoundStepSchema,
+  micTuneStepSchema,
 ])
 
 /** The end-of-lesson exercise with the microphone. */
@@ -356,6 +382,8 @@ export const micExerciseSchema = z.discriminatedUnion('type', [
   micNotesStepSchema,
   micTremoloStepSchema,
   micChordsStepSchema,
+  micSoundStepSchema,
+  micTuneStepSchema,
 ])
 
 export const STEP_TYPES = stepSchema.options.map((o) => o.shape.type.value)
@@ -371,6 +399,11 @@ export const lessonSchema = z.strictObject({
   titleRo: textRo,
   summaryRo: textRo,
   kind: z.enum(['normal', 'recap', 'exam']).default('normal'),
+  /**
+   * Notes this lesson teaches (E8-03). From the first lesson that lists any, no
+   * exercise may use a note that has not been introduced by then.
+   */
+  introduces: z.array(noteSchema).optional(),
   steps: z.array(stepSchema).min(1),
   micExercise: micExerciseSchema.optional(),
   /** Earlier lessons whose exercises come back as reviews here (E6-10). */

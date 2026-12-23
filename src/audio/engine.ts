@@ -190,10 +190,31 @@ function primeSilentBuffer(ctx: AudioContext) {
   source.start(0)
 }
 
+/** 'playback' normally; 'play-and-record' while the microphone listens (E7-01). */
+let sessionType: 'playback' | 'play-and-record' = 'playback'
+
 /** iOS 17+: play even when the ring/silent switch is on silent (Audio Session API). */
 function preferPlaybackSession() {
   const nav = globalThis.navigator as Navigator & { audioSession?: { type: string } }
-  if (nav.audioSession) nav.audioSession.type = 'playback'
+  if (nav.audioSession) nav.audioSession.type = sessionType
+}
+
+/**
+ * E7-01 — The mic needs the 'play-and-record' audio session on iOS (with
+ * 'playback' the input is silent); back to 'playback' when it stops.
+ */
+export function setAudioSessionType(type: 'playback' | 'play-and-record') {
+  sessionType = type
+  preferPlaybackSession()
+}
+
+/**
+ * The one AudioContext of the app, shared by sound, metronome and the mic
+ * (E7-01), so mic times and beat times are on the same clock. Created on first
+ * call; call unlockAudio() from a tap to make sure it runs.
+ */
+export function getAudioContext(): AudioContext | undefined {
+  return getContext()
 }
 
 /**

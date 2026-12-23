@@ -3,7 +3,8 @@
  * curriculum tables in docs/curriculum.md: unit titles, lesson titles, "Ce învață",
  * the mic exercise and the lesson kind. It has no real steps: the real lessons are
  * written in E8/E9; each lesson gets stub steps for the player. Open /instrument/mandolin?demo or /instrument/guitar?demo in
- * `npm run dev`.
+ * `npm run dev`. The mic exercises are the real ones (E7); with ?demo=stub
+ * they are replaced by buttons that pick the stars.
  */
 import type { InstrumentId } from '@/i18n/ro'
 import type { LessonInput, UnitInput } from '@/features/lessons/schema'
@@ -851,6 +852,79 @@ const DEMO_STEPS: Partial<Record<string, LessonInput['steps']>> = {
   ],
 }
 
+/**
+ * E7 — Mic exercises to try the real mic steps (/lesson/...?demo): a few
+ * lessons get one that fits; the others hold one note.
+ */
+const DEMO_MIC: Record<string, LessonInput['micExercise']> = {
+  // Mandolin: open strings on the staff, 8 notes.
+  M4: {
+    type: 'micNotes',
+    promptRo: 'Cântă coarda liberă cerută de portativ, 8 note la rând',
+    events: 'G3:q D4:q A4:q E5:q E5:q A4:q D4:q G3:q',
+    timeSig: '4/4',
+    bpm: 70,
+    showFretboard: true,
+  },
+  M30: {
+    type: 'micTremolo',
+    promptRo: 'Notă de 4 timpi în tremolo măsurat',
+    mode: 'measured',
+    events: 'A4:w',
+    timeSig: '4/4',
+    bpm: 80,
+  },
+  M31: {
+    type: 'micTremolo',
+    promptRo: 'Tremolo liber 4 timpi: viteză și regularitate',
+    mode: 'free',
+    events: 'E5:w',
+    timeSig: '4/4',
+    bpm: 60,
+  },
+  M32: {
+    type: 'micTremolo',
+    promptRo: 'Tremolo cu schimbare de coardă',
+    mode: 'free',
+    events: 'E5:h A4:h D5:h A4:h',
+    timeSig: '4/4',
+    bpm: 60,
+  },
+  // Guitar.
+  C5: {
+    type: 'micChords',
+    promptRo: 'Schimbă Em ↔ Am la fiecare măsură',
+    measures: ['Em', 'Am', 'Em', 'Am'],
+    timeSig: '4/4',
+    bpm: 60,
+    strum: { value: 'h', pattern: ['down', 'down'] },
+  },
+  C10: {
+    type: 'micChords',
+    promptRo: 'Colind simplu cu G, C, D, ritm ↓',
+    measures: ['G', 'C', 'G', 'D', 'G', 'C', 'D', 'G'],
+    timeSig: '4/4',
+    bpm: 70,
+    strum: { value: 'q', pattern: ['down', 'down', 'down', 'down'] },
+  },
+  C11: {
+    type: 'micChords',
+    promptRo: 'Ciupește acordurile Am și E',
+    measures: ['Am', 'E', 'Am', 'E'],
+    timeSig: '4/4',
+    bpm: 60,
+    technique: 'fingerpicking',
+  },
+  C14: {
+    type: 'micNotes',
+    promptRo: 'Melodie scurtă citită de pe portativ',
+    events: 'E4:q F4:q G4:h B3:q C4:q D4:h',
+    timeSig: '4/4',
+    bpm: 70,
+    showFretboard: true,
+  },
+}
+
 export function demoUnits(instrument: InstrumentId): UnitInput[] {
   return (OUTLINE[instrument] ?? []).map(([titleRo, rows], u) => ({
     id: `unit-${String(u + 1).padStart(2, '0')}`,
@@ -873,17 +947,19 @@ export function demoUnits(instrument: InstrumentId): UnitInput[] {
         },
         { type: 'fretboardTap', promptRo: 'Atinge nota La', target: { kind: 'note', note: 'A4' } },
       ],
-      ...(mic && !mic.startsWith(NO_MIC)
-        ? {
-            micExercise: {
-              type: 'micNotes',
-              promptRo: mic,
-              events: 'A4:w',
-              timeSig: '4/4',
-              bpm: 60,
-            },
-          }
-        : {}),
+      ...(DEMO_MIC[id]
+        ? { micExercise: DEMO_MIC[id] }
+        : mic && !mic.startsWith(NO_MIC)
+          ? {
+              micExercise: {
+                type: 'micNotes',
+                promptRo: mic,
+                events: 'A4:w',
+                timeSig: '4/4',
+                bpm: 60,
+              },
+            }
+          : {}),
     })),
   }))
 }
