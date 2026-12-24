@@ -3,7 +3,7 @@
  * which pitches "Ascultă" sounds for a chord, which fret range the board shows.
  */
 import { formatChordSymbol, chordTones, type Chord } from '@/core/chords'
-import { shapeFor, soundingPitches, type ChordShape } from '@/core/chordShapes'
+import { shapeFor, soundingPitches, type ChordShape, type ShapeVariant } from '@/core/chordShapes'
 import {
   INSTRUMENT_CONFIGS,
   pitchAt,
@@ -34,8 +34,12 @@ export function noteRun(pitches: readonly Pitch[]): MusicEvent[] {
 }
 
 /** The diagram for a chord: guitar shapes from E3-06; other instruments have none yet. */
-export function chordShapeOf(chord: Chord, instrument: InstrumentId): ChordShape | undefined {
-  return instrument === 'guitar' ? shapeFor(formatChordSymbol(chord)) : undefined
+export function chordShapeOf(
+  chord: Chord,
+  instrument: InstrumentId,
+  variant?: ShapeVariant,
+): ChordShape | undefined {
+  return instrument === 'guitar' ? shapeFor(formatChordSymbol(chord), variant) : undefined
 }
 
 /**

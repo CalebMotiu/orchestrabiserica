@@ -135,6 +135,17 @@ describe('introducedProblems', () => {
     ])
   })
 
+  it('does not check the pitches of rhythm taps, which only carry the rhythm', () => {
+    const tap = {
+      type: 'rhythmTap',
+      promptRo: 'x',
+      events: 'G2:q G2:q G2:h',
+      timeSig: '4/4',
+      bpm: 60,
+    } as const
+    expect(run(lesson('C12', ['B3'], tap))).toEqual([])
+  })
+
   it('counts enharmonic spellings as the same note', () => {
     expect(run(lesson('M25', ['F#4'], read('Gb4')))).toEqual([])
   })

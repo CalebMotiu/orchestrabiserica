@@ -128,7 +128,9 @@ export function MicChordsStep({ step, instrument, outcome, onComplete }: StepPro
     : 0
   const eventOffset = step.strum
     ? step.strum.pattern.findIndex(
-        (_, i, all) => all.slice(0, i + 1).filter((s) => s !== 'rest').length === strumIndex + 1,
+        (_, i, all) =>
+          all.slice(0, i + 1).filter((s) => s !== 'rest' && s !== 'ghost').length ===
+          strumIndex + 1,
       )
     : 0
   const highlight =

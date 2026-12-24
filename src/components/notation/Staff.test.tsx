@@ -7,6 +7,7 @@ import {
   MELODY_WITH_CHORDS,
   RHYTHM_WITH_RESTS,
 } from '@/app/routes/dev/staffDemos'
+import { parseEvents } from '@/core/rhythm'
 import { installCanvasStub } from '@/test/canvasStub'
 import type { StaffRenderResult } from './renderStaff'
 import { Staff, type StaffProps } from './Staff'
@@ -67,6 +68,20 @@ describe('Staff', () => {
     const arrows = texts(container, 'data-arrow')
     expect(arrows).toHaveLength(13)
     expect(arrows.slice(0, 4)).toEqual(['↓', '↑', '↓', '↑'])
+  })
+
+  it('E9-03: ghost strokes are drawn as lighter arrows', async () => {
+    const { container } = await renderStaff({
+      events: parseEvents('G3:8 r:8 G3:8 G3:8 G3:q G3:h'),
+      strumArrows: ['down', 'ghostUp', 'down', 'up', null, null],
+    })
+    const ghost = container.querySelector('[data-arrow="1"]')
+    expect(ghost?.getAttribute('data-ghost')).toBe('true')
+    expect(ghost?.textContent).toBe('↑')
+    expect(Number(ghost?.getAttribute('opacity'))).toBeLessThan(0.5)
+    const solid = container.querySelector('[data-arrow="0"]')
+    expect(solid?.getAttribute('data-ghost')).toBeNull()
+    expect(Number(solid?.getAttribute('opacity'))).toBe(1)
   })
 
   it('places chords above the staff and arrows below it', async () => {

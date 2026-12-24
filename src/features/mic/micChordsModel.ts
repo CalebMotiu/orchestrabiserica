@@ -38,7 +38,8 @@ export const CHORD_STARS = {
   fingerpicking: { one: 0.5, two: 0.7, three: 0.9 },
 } as const
 
-export type Strum = 'down' | 'up' | 'rest'
+/** `ghost`: a stroke made in the air (E9-03): shown as a faint arrow, never expected to sound. */
+export type Strum = 'down' | 'up' | 'rest' | 'ghost'
 
 export interface ChordExercise {
   measures: readonly Chord[]
@@ -59,7 +60,9 @@ export function strumPositions(exercise: ChordExercise): { at: number; strum: 'd
   const { strum, timeSig } = exercise
   if (!strum) return []
   const step = ticksOf(strum.value) / ticksOf(dur(BEAT_UNIT[timeSig.beatValue]))
-  return strum.pattern.flatMap((s, i) => (s === 'rest' ? [] : [{ at: i * step, strum: s }]))
+  return strum.pattern.flatMap((s, i) =>
+    s === 'rest' || s === 'ghost' ? [] : [{ at: i * step, strum: s }],
+  )
 }
 
 /** When the run ends (beats): after the last measure, with time to hear its last strum. */
@@ -207,7 +210,7 @@ export function chordStars(
 export interface ChordStaff {
   events: MusicEvent[]
   chordSymbols: (string | null)[]
-  strumArrows: ('down' | 'up' | null)[]
+  strumArrows: ('down' | 'up' | 'ghostDown' | 'ghostUp' | null)[]
   /** Index of the first event of each measure. */
   measureStart: number[]
 }
@@ -233,12 +236,15 @@ export function chordStaff(
     if (pattern) {
       pattern.pattern.forEach((s, i) => {
         out.events.push(
-          s === 'rest'
+          s === 'rest' || s === 'ghost'
             ? { kind: 'rest', duration: pattern.value }
             : { kind: 'note', pitches: [slash], duration: pattern.value },
         )
         out.chordSymbols.push(i === 0 ? (symbols[m] ?? null) : null)
-        out.strumArrows.push(s === 'rest' ? null : s)
+        // A ghost stroke goes down on the beat and up between the beats.
+        out.strumArrows.push(
+          s === 'rest' ? null : s === 'ghost' ? (i % 2 === 0 ? 'ghostDown' : 'ghostUp') : s,
+        )
       })
     } else {
       const duration = WHOLE_MEASURE[sig] ?? dur('w')

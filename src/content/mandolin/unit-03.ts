@@ -111,7 +111,7 @@ export default defineUnit({
       reviewFrom: ['M11', 'M12'],
       steps: [
         explain(
-          'Acum treci de pe o coardă pe alta. Privește portativul, nu grifa: gândește-te la nota următoare.',
+          'Acum treci de pe o coardă pe alta. Privește portativul, nu grif-ul: gândește-te la nota următoare.',
         ),
         explain(
           'După Re de pe coarda La urmează Mi, pe coarda Mi liberă. Re și Mi sunt note vecine.',

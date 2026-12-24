@@ -258,7 +258,10 @@ export function musicProblems(
   return checker.problems
 }
 
-/** The notes an exercise makes the child read or play (explain steps may preview more). */
+/**
+ * The notes an exercise makes the child read or play (explain steps may preview
+ * more). Rhythm taps are left out: their notes only carry the rhythm.
+ */
 function exerciseNotes(step: Step): Pitch[] {
   const fromEvents = (events: readonly MusicEvent[]) =>
     events.flatMap((e) => (e.kind === 'note' ? e.pitches : []))
@@ -267,7 +270,6 @@ function exerciseNotes(step: Step): Pitch[] {
       return step.notePool
     case 'fretboardTap':
       return step.target.kind === 'note' ? [step.target.note] : []
-    case 'rhythmTap':
     case 'micNotes':
     case 'micTremolo':
       return fromEvents(step.events)

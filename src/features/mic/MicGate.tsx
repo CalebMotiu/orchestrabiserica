@@ -32,7 +32,7 @@ export interface MicGateProps {
 }
 
 export function MicGate({ children, onSkip, layout = 'lesson', mic = micInput }: MicGateProps) {
-  const { status, problem } = useMicState(mic)
+  const { status, problem, errorName } = useMicState(mic)
 
   // A mic already allowed starts without the explainer.
   useEffect(() => {
@@ -52,7 +52,15 @@ export function MicGate({ children, onSkip, layout = 'lesson', mic = micInput }:
 
   const start = () => void mic.start()
   if (status === 'denied') {
-    return <Blocked busy={problem === 'busy'} onRetry={start} onSkip={onSkip} layout={layout} />
+    return (
+      <Blocked
+        busy={problem === 'busy'}
+        errorName={errorName}
+        onRetry={start}
+        onSkip={onSkip}
+        layout={layout}
+      />
+    )
   }
   if (status === 'unsupported') {
     return (
@@ -172,11 +180,13 @@ function Explainer({
 
 function Blocked({
   busy,
+  errorName,
   onRetry,
   onSkip,
   layout,
 }: {
   busy: boolean
+  errorName: string | null
   onRetry(): void
   onSkip?: () => void
   layout: 'lesson' | 'page'
@@ -254,6 +264,11 @@ function Blocked({
         <p className="rounded-md bg-primary-soft px-4 py-3 text-small font-bold text-primary">
           {ro.mic.askHelp}
         </p>
+        {errorName && (
+          <p className="text-center text-small text-ink-muted" data-testid="mic-error-name">
+            {ro.mic.technicalDetail}: {errorName}
+          </p>
+        )}
       </section>
     </Shell>
   )

@@ -37,6 +37,13 @@ describe('explanation helpers', () => {
     expect(names(chordSound(g, 'guitar'))).toEqual(['G2', 'B2', 'D3', 'G3', 'B3', 'G4'])
   })
 
+  it('E9: a variant picks the easy G or the barre F', () => {
+    const g = parseChordSymbol('G')
+    expect(chordShapeOf(g, 'guitar')?.variant).toBe('open')
+    expect(chordShapeOf(g, 'guitar', 'easy')?.variant).toBe('easy')
+    expect(chordShapeOf(parseChordSymbol('F'), 'guitar', 'barre')?.variant).toBe('barre')
+  })
+
   it('stacks chord tones upwards when there is no shape', () => {
     expect(chordShapeOf(parseChordSymbol('G'), 'mandolin')).toBeUndefined()
     expect(names(chordSound(parseChordSymbol('G'), 'mandolin'))).toEqual(['G4', 'B4', 'D5'])

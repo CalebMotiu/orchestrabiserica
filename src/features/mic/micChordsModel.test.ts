@@ -152,6 +152,48 @@ describe('chord changes model (E7-07)', () => {
     const picking = chordStaff({ ...exercise, technique: 'fingerpicking' }, ['G', 'C'], parse('B3'))
     expect(picking.events.map((e) => e.duration.value)).toEqual(['w', 'w'])
   })
+
+  it('E9-03: the basic pattern ↓ ↓↑ ↑↓↑ has ghost strokes that are drawn lighter and never expected to sound', () => {
+    // 1:↓  1&:ghost  2:↓  2&:↑  3:ghost  3&:↑  4:↓  4&:↑
+    const basic: ChordExercise = {
+      measures: chords('G'),
+      timeSig: FOUR,
+      technique: 'strum',
+      strum: {
+        value: dur('8'),
+        pattern: ['down', 'ghost', 'down', 'up', 'ghost', 'up', 'down', 'up'],
+      },
+    }
+    expect(strumPositions(basic).map((p) => [p.at, p.strum])).toEqual([
+      [0, 'down'],
+      [1, 'down'],
+      [1.5, 'up'],
+      [2.5, 'up'],
+      [3, 'down'],
+      [3.5, 'up'],
+    ])
+    const staff = chordStaff(basic, ['G'], parse('B3'))
+    expect(staff.strumArrows).toEqual([
+      'down',
+      'ghostUp',
+      'down',
+      'up',
+      'ghostDown',
+      'up',
+      'down',
+      'up',
+    ])
+    expect(staff.events.map((e) => e.kind)).toEqual([
+      'note',
+      'rest',
+      'note',
+      'note',
+      'rest',
+      'note',
+      'note',
+      'note',
+    ])
+  })
 })
 
 describe('chord changes on synthetic audio (E7-07)', () => {

@@ -35,6 +35,8 @@ export interface MicState {
   sampleRate: number | null
   /** Room noise (RMS) measured in the first second; null until measured. */
   ambientRms: number | null
+  /** Name of the browser's error (e.g. NotAllowedError), for the help screen. */
+  errorName: string | null
 }
 
 /** What the browser says before asking: lets a granted mic skip the explainer. */
@@ -89,7 +91,18 @@ export interface MicInput {
   permission(): Promise<MicPermission>
 }
 
-const INITIAL: MicState = { status: 'idle', problem: null, sampleRate: null, ambientRms: null }
+const INITIAL: MicState = {
+  status: 'idle',
+  problem: null,
+  sampleRate: null,
+  ambientRms: null,
+  errorName: null,
+}
+
+function errorLabel(error: unknown): string {
+  if (error instanceof Error || error instanceof DOMException) return error.name || 'Error'
+  return 'Unknown'
+}
 
 /** Maps a getUserMedia error to a status and a problem. */
 export function classifyError(error: unknown): { status: MicStatus; problem: MicProblem } {
@@ -168,14 +181,14 @@ export function createMicInput(deps: MicDeps): MicInput {
       }
       // Inside the tap: start audio now, before awaiting anything (iOS).
       deps.unlock()
-      set({ status: 'asking', problem: null })
+      set({ status: 'asking', problem: null, errorName: null })
       let media: MediaStream
       try {
         media = await deps.getUserMedia(MIC_CONSTRAINTS)
       } catch (error) {
         if (token !== run) return state.status
         const { status, problem } = classifyError(error)
-        set({ status, problem })
+        set({ status, problem, errorName: errorLabel(error) })
         return status
       }
       if (token !== run) {
