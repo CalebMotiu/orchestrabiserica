@@ -575,6 +575,7 @@ export const ro = {
     start: 'Pornește microfonul',
     asking: 'Apasă „Permite” când te întreabă telefonul.',
     notNow: 'Nu acum',
+    technicalDetail: 'Detaliu tehnic',
     deniedTitle: 'Nu te auzim încă',
     deniedText: 'Microfonul e blocat pentru aplicație. Îl pornești în câțiva pași.',
     platforms: { android: 'Android', ios: 'iPhone' },
