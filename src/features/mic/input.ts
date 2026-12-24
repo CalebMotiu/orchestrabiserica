@@ -91,7 +91,13 @@ export interface MicInput {
   permission(): Promise<MicPermission>
 }
 
-const INITIAL: MicState = { status: 'idle', problem: null, sampleRate: null, ambientRms: null, errorName: null }
+const INITIAL: MicState = {
+  status: 'idle',
+  problem: null,
+  sampleRate: null,
+  ambientRms: null,
+  errorName: null,
+}
 
 function errorLabel(error: unknown): string {
   if (error instanceof Error || error instanceof DOMException) return error.name || 'Error'

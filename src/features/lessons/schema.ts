@@ -81,6 +81,10 @@ const staffSnippet = {
   showNoteLabels: z.boolean().optional(),
   /** Down/up picking arrows under the notes (E8-05: eighths and sixteenths). */
   picking: z.boolean().optional(),
+  /** E9: chord symbol above the event with the same index (null = none). */
+  chords: z.array(chordSchema.nullable()).optional(),
+  /** E9: explicit strum arrows under the events (null = none); wins over `picking`. */
+  arrows: z.array(z.enum(['down', 'up', 'ghostDown', 'ghostUp']).nullable()).optional(),
 }
 
 /** Something to look at: a fretboard, a chord diagram, a staff snippet or an image. */
@@ -92,7 +96,12 @@ export const visualSchema = z.discriminatedUnion('kind', [
     /** Also show the notes on a staff above the board (the animated ones, else the markers). */
     showStaff: z.boolean().default(false),
   }),
-  z.strictObject({ kind: z.literal('chordDiagram'), chord: chordSchema }),
+  z.strictObject({
+    kind: z.literal('chordDiagram'),
+    chord: chordSchema,
+    /** Which shape to draw when a chord has more than one (G: 'open' or 'easy'; F: 'mini' or 'barre'). */
+    variant: z.enum(['open', 'easy', 'mini', 'barre']).optional(),
+  }),
   z.strictObject({ kind: z.literal('staff'), ...staffSnippet }),
   z.strictObject({
     kind: z.literal('image'),
@@ -113,7 +122,7 @@ export const soundSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('sequence'), events: eventsSchema, bpm: bpmSchema }),
 ])
 
-const strumSchema = z.enum(['down', 'up', 'rest'])
+const strumSchema = z.enum(['down', 'up', 'rest', 'ghost'])
 
 /** Optional stable id, used for exercise results and reviews (E6-10). */
 const stepId = z

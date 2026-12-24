@@ -13,7 +13,7 @@ import { TIME_SIGNATURES } from '@/core/rhythm'
 import { pickingArrows } from './picking'
 import { Button } from '@/components/ui/Button'
 import { SpeakerIcon, StopIcon } from '@/components/ui/icons'
-import { chordNameRo, displayChordSymbol } from '@/core/chords'
+import { chordNameRo, displayChordSymbol, formatChordSymbol } from '@/core/chords'
 import { getInstrumentConfig, type InstrumentConfig } from '@/core/instruments'
 import { ro, type InstrumentId } from '@/i18n/ro'
 import type { Sound, StepOf, Visual } from '../schema'
@@ -248,17 +248,19 @@ export function VisualCard({
           keySignature={visual.key}
           timeSignature={visual.timeSig}
           showNoteLabels={visual.showNoteLabels}
+          chordSymbols={visual.chords?.map((c) => (c ? formatChordSymbol(c) : null))}
           strumArrows={
-            visual.picking
+            visual.arrows ??
+            (visual.picking
               ? pickingArrows(visual.events, visual.timeSig ?? TIME_SIGNATURES['4/4'])
-              : undefined
+              : undefined)
           }
           instrument={config}
         />
       </div>
     )
   }
-  const shape = chordShapeOf(visual.chord, instrument)
+  const shape = chordShapeOf(visual.chord, instrument, visual.variant)
   return (
     <div className={`${CARD} flex justify-center`}>
       {shape ? (

@@ -110,3 +110,119 @@ export const keyScale = (key: string, octave: number): string[] =>
   scaleOfKey(parseKey(key), octave).map(format)
 
 export type { Pitch }
+
+// ---------------------------------------------------------------------------
+// Guitar helpers (E9).
+
+/** Bass note of the open chords of the course (sounding pitch), for the rhythm staff. */
+export const CHORD_ROOT: Record<string, string> = {
+  Em: 'E2',
+  Am: 'A2',
+  E: 'E2',
+  A: 'A2',
+  Dm: 'D3',
+  D: 'D3',
+  G: 'G2',
+  C: 'C3',
+}
+
+/**
+ * A rhythm staff: one measure of four down-strokes per chord, the chord symbol
+ * above the first stroke and ↓ arrows (E9: rhythm lessons show melody line,
+ * chord above, arrows). The line is the chord's bass note.
+ */
+export function strumStaff(chords: readonly string[]) {
+  const root = (chord: string) => CHORD_ROOT[chord] ?? 'E2'
+  return {
+    kind: 'staff' as const,
+    timeSig: '4/4' as const,
+    events: chords.map((c) => line(Array<string>(4).fill(root(c)), 'q')).join(' '),
+    chords: chords.flatMap((c) => [c, null, null, null]),
+    arrows: chords.flatMap(() => Array<'down'>(4).fill('down')),
+  }
+}
+
+/** The bass-note rhythm of a chord progression as an event string, `n` quarters a chord. */
+export const strumRhythm = (chords: readonly string[], perChord = 4): string =>
+  chords.map((c) => line(Array<string>(perChord).fill(CHORD_ROOT[c] ?? 'E2'), 'q')).join(' ')
+
+/** A "what chord is this diagram?" question with two wrong answers. */
+export const diagramQuestion = (
+  chord: string,
+  wrong: readonly [string, string],
+  variant?: 'open' | 'easy' | 'mini' | 'barre',
+  promptRo = 'Ce acord arată diagrama?',
+): StepInput =>
+  choice(promptRo, [chord, ...wrong], 0, `Diagrama arată acordul ${chord}.`, {
+    prompt: { kind: 'chordDiagram', chord, ...(variant ? { variant } : {}) },
+  })
+
+/** Tap the fingers of a chord on the fretboard (positions from the chord shape library). */
+export const tapChord = (promptRo: string, chord: string): StepInput => ({
+  type: 'fretboardTap',
+  promptRo,
+  target: { kind: 'chord', chord },
+})
+
+/** The end-of-lesson "chord changes" exercise, `strum` quarter down-strokes by default. */
+export const playChords = (
+  promptRo: string,
+  measures: readonly string[],
+  bpm: number,
+  strum: { value: string; pattern: readonly ('down' | 'up' | 'rest' | 'ghost')[] } = {
+    value: 'q',
+    pattern: ['down', 'down', 'down', 'down'],
+  },
+) => ({
+  type: 'micChords' as const,
+  promptRo,
+  measures: [...measures],
+  timeSig: '4/4' as const,
+  bpm,
+  strum: { value: strum.value, pattern: [...strum.pattern] },
+})
+
+type StrumSlot = 'down' | 'up' | 'rest' | 'ghost'
+
+/**
+ * A rhythm staff for a strum pattern repeated in every measure (E9): a note per
+ * stroke on the chord's bass note, a rest for rests and ghost strokes, the chord
+ * above the first stroke and the arrows below (ghost strokes lighter).
+ */
+export function patternStaff(
+  chords: readonly string[],
+  value: string,
+  pattern: readonly StrumSlot[],
+) {
+  const root = (c: string) => CHORD_ROOT[c] ?? 'E2'
+  const slots = chords.flatMap((chord) =>
+    pattern.map((slot, i) => ({ chord: i === 0 ? chord : null, slot, i, root: root(chord) })),
+  )
+  return {
+    kind: 'staff' as const,
+    timeSig: '4/4' as const,
+    events: slots
+      .map((s) => (s.slot === 'rest' || s.slot === 'ghost' ? `r:${value}` : `${s.root}:${value}`))
+      .join(' '),
+    chords: slots.map((s) => s.chord),
+    arrows: slots.map((s) =>
+      s.slot === 'rest'
+        ? null
+        : s.slot === 'ghost'
+          ? s.i % 2 === 0
+            ? ('ghostDown' as const)
+            : ('ghostUp' as const)
+          : s.slot,
+    ),
+  }
+}
+
+/** A fingerpicked "chord changes" exercise: the chord is checked over each whole measure. */
+export const pickChords = (promptRo: string, measures: readonly string[], bpm: number) => ({
+  type: 'micChords' as const,
+  promptRo,
+  measures: [...measures],
+  timeSig: '4/4' as const,
+  bpm,
+  technique: 'fingerpicking' as const,
+})

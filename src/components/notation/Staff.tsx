@@ -24,7 +24,8 @@ import type { StaffRenderResult } from './renderStaff'
 import { loadStaffRenderer, type RendererModule } from './staffLoader'
 import { noteLabel } from './staffModel'
 
-export type StrumArrow = 'down' | 'up'
+/** ↓ ↑ and, for strokes made in the air that must not sound (E9-03), lighter ones. */
+export type StrumArrow = 'down' | 'up' | 'ghostDown' | 'ghostUp'
 export type NoteMark = 'correct' | 'wrong'
 
 export interface StaffProps {
@@ -72,7 +73,7 @@ function useStaffRenderer(): RendererModule | null {
 }
 
 const DEFAULT_WIDTH = 328
-const ARROW: Record<StrumArrow, string> = { down: '↓', up: '↑' }
+const ARROW: Record<StrumArrow, string> = { down: '↓', up: '↑', ghostDown: '↓', ghostUp: '↑' }
 
 export function Staff({
   events,
@@ -244,6 +245,10 @@ export function Staff({
                     {arrow && (
                       <text
                         data-arrow={n.index}
+                        data-ghost={
+                          arrow === 'ghostDown' || arrow === 'ghostUp' ? 'true' : undefined
+                        }
+                        opacity={arrow === 'ghostDown' || arrow === 'ghostUp' ? 0.35 : 1}
                         x={n.x}
                         y={line.arrowY}
                         textAnchor="middle"

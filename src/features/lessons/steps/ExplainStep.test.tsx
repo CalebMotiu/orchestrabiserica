@@ -47,16 +47,22 @@ vi.mock('@/components/notation/Staff', () => ({
     events,
     highlightIndex,
     showNoteLabels,
+    chordSymbols,
+    strumArrows,
   }: {
     events: { pitches?: Pitch[] }[]
     highlightIndex?: number
     showNoteLabels?: boolean
+    chordSymbols?: (string | null)[]
+    strumArrows?: (string | null)[]
   }) => (
     <div
       data-testid="staff"
       data-notes={events.map((e) => (e.pitches ?? []).map(format).join('+')).join(' ')}
       data-highlight={highlightIndex ?? ''}
       data-labels={String(Boolean(showNoteLabels))}
+      data-chords={(chordSymbols ?? []).map((c) => c ?? '-').join(' ')}
+      data-arrows={(strumArrows ?? []).map((a) => a ?? '-').join(' ')}
     />
   ),
 }))
@@ -215,6 +221,26 @@ describe('explanation step', () => {
     renderStep({ type: 'explain', textRo: 'x', visual: { kind: 'chordDiagram', chord: 'Am' } })
     expect(screen.getByTestId('chord-name')).toHaveTextContent('Am')
     expect(screen.getByTestId('chord-name')).toHaveTextContent('La minor')
+  })
+
+  it('E9: a staff snippet can show chord symbols and strum arrows (explicit ones win over picking)', () => {
+    renderStep(
+      {
+        type: 'explain',
+        textRo: 'x',
+        visual: {
+          kind: 'staff',
+          events: 'E3:q E3:q E3:q E3:q',
+          timeSig: '4/4',
+          chords: ['Em', null, null, null],
+          arrows: ['down', 'down', 'up', null],
+          picking: true,
+        },
+      },
+      'guitar',
+    )
+    expect(screen.getByTestId('staff')).toHaveAttribute('data-chords', 'Em - - -')
+    expect(screen.getByTestId('staff')).toHaveAttribute('data-arrows', 'down down up -')
   })
 
   it('shows a staff snippet and an image', () => {

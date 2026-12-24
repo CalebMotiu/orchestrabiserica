@@ -52,7 +52,15 @@ export function MicGate({ children, onSkip, layout = 'lesson', mic = micInput }:
 
   const start = () => void mic.start()
   if (status === 'denied') {
-    return <Blocked busy={problem === 'busy'} errorName={errorName} onRetry={start} onSkip={onSkip} layout={layout} />
+    return (
+      <Blocked
+        busy={problem === 'busy'}
+        errorName={errorName}
+        onRetry={start}
+        onSkip={onSkip}
+        layout={layout}
+      />
+    )
   }
   if (status === 'unsupported') {
     return (
