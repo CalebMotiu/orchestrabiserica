@@ -56,6 +56,8 @@ export interface FretboardProps {
   showFretNumbers?: boolean
   /** Per string index: ring for open, × for muted (shown only when the nut is visible). */
   openMuted?: readonly OpenMuted[]
+  /** String index to highlight: a tinted band across the board and its name. */
+  highlightString?: number
   /** Only horizontal for now; vertical arrives with chord diagrams (E4-02). */
   orientation?: 'horizontal'
   /**
@@ -101,6 +103,7 @@ function FretboardSvg({
   showNoteNames = false,
   showFretNumbers = true,
   openMuted = [],
+  highlightString,
   onPositionTap,
   soundOnTap = false,
   direction = 'rtl',
@@ -143,6 +146,22 @@ function FretboardSvg({
         className="fill-fretboard-wood stroke-fretboard-edge"
         strokeWidth={1.5}
       />
+
+      {highlightString !== undefined && stringY[highlightString] !== undefined && (
+        <rect
+          data-highlight-string={highlightString}
+          x={Math.max(0, Math.min(boardLeft, layout.nameX) - 4)}
+          y={stringY[highlightString] - layout.stringGap / 2 + 2}
+          width={
+            Math.min(layout.width, Math.max(boardRight, layout.nameX) + 4) -
+            Math.max(0, Math.min(boardLeft, layout.nameX) - 4)
+          }
+          height={layout.stringGap - 4}
+          rx={(layout.stringGap - 4) / 2}
+          opacity={0.75}
+          className={ACCENT[instrument.id].softFill}
+        />
+      )}
 
       {layout.inlays.map((inlay) =>
         inlay.ys.map((y, i) => (
@@ -433,7 +452,7 @@ function Marker({
         strokeWidth={isNext ? 1.8 : 2.5}
         strokeDasharray={isNext ? '3 2.5' : undefined}
       />
-      {state === 'wrong' ? (
+      {state === 'wrong' && !marker.label ? (
         <path
           d={`M${-icon} ${-icon}L${icon} ${icon}M${icon} ${-icon}L${-icon} ${icon}`}
           stroke="white"

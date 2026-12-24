@@ -8,6 +8,8 @@ export interface ModalProps {
   open: boolean
   onClose: () => void
   title: string
+  /** Small line above the title, e.g. "Lecția 12 · Mandolină". */
+  eyebrow?: ReactNode
   children?: ReactNode
   /** 'center' = dialog card; 'sheet' = bottom sheet sliding up (lesson node sheet, feedback). */
   variant?: 'center' | 'sheet'
@@ -20,6 +22,7 @@ export function Modal({
   open,
   onClose,
   title,
+  eyebrow,
   children,
   variant = 'center',
   hideClose,
@@ -82,6 +85,7 @@ export function Modal({
             <CloseIcon />
           </button>
         )}
+        {eyebrow && <p className="pr-10 text-caption uppercase">{eyebrow}</p>}
         <h2 id={titleId} className="pr-10 text-heading">
           {title}
         </h2>

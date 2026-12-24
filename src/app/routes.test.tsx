@@ -38,7 +38,7 @@ describe('routing', () => {
     }
   })
 
-  it('opens a lesson map from the home card and badges from the streak chip', async () => {
+  it('opens a lesson map from the home card and the streak screen from the streak chip', async () => {
     const user = userEvent.setup()
     const { router } = renderRoute('/')
     await user.click(await screen.findByRole('link', { name: /Mandolină/ }))
@@ -48,32 +48,35 @@ describe('routing', () => {
     expect(router.state.location.pathname).toBe('/instrument/mandolin')
 
     await user.click(screen.getByRole('link', { name: ro.rewards.streakLabel(0) }))
-    expect(await screen.findByRole('heading', { name: ro.pages.badges })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: ro.streak.title })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/streak')
   })
 
   it.each([
     ['/scores/imn-1', ro.pages.score],
     ['/badges', ro.pages.badges],
     ['/projection/imn-1', ro.pages.projection],
-    ['/lesson/guitar/C1', `${ro.pages.lesson} C1`],
   ])('renders %s', async (path, heading) => {
     renderRoute(path)
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
   })
 
-  it('hides the bottom navigation on full-screen lesson and projection routes', async () => {
-    renderRoute('/lesson/mandolin/M1')
+  it('hides the bottom navigation on full-screen projection routes', async () => {
+    renderRoute('/projection/imn-1')
     await screen.findByRole('heading', { level: 1 })
     expect(screen.queryByRole('navigation', { name: ro.nav.label })).not.toBeInTheDocument()
   })
 
-  it.each(['/nu-exista', '/instrument/banjo', '/instrument/piano', '/lesson/piano/P1'])(
-    'shows not-found for %s',
-    async (path) => {
-      renderRoute(path)
-      expect(await screen.findByRole('heading', { name: ro.notFound.title })).toBeInTheDocument()
-    },
-  )
+  it.each([
+    '/nu-exista',
+    '/instrument/banjo',
+    '/instrument/piano',
+    '/lesson/piano/P1',
+    '/lesson/mandolin/M99', // no such lesson
+  ])('shows not-found for %s', async (path) => {
+    renderRoute(path)
+    expect(await screen.findByRole('heading', { name: ro.notFound.title })).toBeInTheDocument()
+  })
 
   it('serves the /dev/ui gallery in development', async () => {
     renderRoute('/dev/ui')

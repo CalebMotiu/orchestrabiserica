@@ -22,5 +22,13 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      # E6-11: broken lesson data never reaches the kids.
+      - run: npm run validate-content
+      - name: Content validation fails on the intentionally broken sample
+        run: |
+          if npm run validate-content -- src/test/content-broken; then
+            echo "validate-content accepted src/test/content-broken: the checks are not working"
+            exit 1
+          fi
       - run: npm test
       - run: npm run build

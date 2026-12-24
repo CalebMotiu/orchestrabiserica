@@ -82,6 +82,8 @@ export interface Metronome {
   beatAt(time: number): number | null
   /** Audio-clock time of a beat, or null when stopped. */
   timeOfBeat(beat: number): number | null
+  /** Seconds between scheduling a click and hearing it; 0 when stopped. */
+  outputLatency(): number
   /** Beat events arrive when the beat is heard (output latency included). */
   subscribe(listener: (event: MetronomeEvent) => void): () => void
 }
@@ -239,6 +241,7 @@ export function createMetronome(deps: MetronomeDeps): Metronome {
     timeOfBeat(beat) {
       return tempo ? timeOfBeat(tempo, beat) : null
     },
+    outputLatency: () => (tempo && out ? out.latency() : 0),
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)

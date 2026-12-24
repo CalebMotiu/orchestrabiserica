@@ -19,7 +19,7 @@ import type { InstrumentId } from '@/i18n/ro'
 import { toFrequency, toMidi, type Pitch } from '@/core/pitch'
 import { dur, scheduleEvents, toSeconds, type Duration, type MusicEvent } from '@/core/rhythm'
 import { createLookaheadScheduler, type LookaheadScheduler, type Timers } from './scheduler'
-import { renderClick, type ClickKind } from './click'
+import { renderClick, type ClickKind, type ClickSound } from './click'
 import type { MetronomeOutput } from './metronome'
 
 type ToneModule = typeof import('tone')
@@ -138,7 +138,7 @@ interface Engine {
   master: Volume
   pools: Record<PluckVoiceId, { synths: PluckSynth[]; next: number }>
   /** Metronome clicks, made on first use. */
-  clicks?: { bus: GainNode; buffers: Record<ClickKind, AudioBuffer> }
+  clicks?: { bus: GainNode; buffers: Partial<Record<ClickSound, Record<ClickKind, AudioBuffer>>> }
 }
 
 // ------------------------------------------------------------------ module state
@@ -148,6 +148,7 @@ let enginePromise: Promise<Engine> | undefined
 let pianoPromise: Promise<Sampler> | undefined
 let primed = false
 let masterVolume = 0.8
+let clickSound: ClickSound = 'wood'
 let defaultVoice: VoiceId = 'piano'
 
 type AudioContextCtor = new (options?: AudioContextOptions) => AudioContext
@@ -189,10 +190,31 @@ function primeSilentBuffer(ctx: AudioContext) {
   source.start(0)
 }
 
+/** 'playback' normally; 'play-and-record' while the microphone listens (E7-01). */
+let sessionType: 'playback' | 'play-and-record' = 'playback'
+
 /** iOS 17+: play even when the ring/silent switch is on silent (Audio Session API). */
 function preferPlaybackSession() {
   const nav = globalThis.navigator as Navigator & { audioSession?: { type: string } }
-  if (nav.audioSession) nav.audioSession.type = 'playback'
+  if (nav.audioSession) nav.audioSession.type = sessionType
+}
+
+/**
+ * E7-01 — The mic needs the 'play-and-record' audio session on iOS (with
+ * 'playback' the input is silent); back to 'playback' when it stops.
+ */
+export function setAudioSessionType(type: 'playback' | 'play-and-record') {
+  sessionType = type
+  preferPlaybackSession()
+}
+
+/**
+ * The one AudioContext of the app, shared by sound, metronome and the mic
+ * (E7-01), so mic times and beat times are on the same clock. Created on first
+ * call; call unlockAudio() from a tap to make sure it runs.
+ */
+export function getAudioContext(): AudioContext | undefined {
+  return getContext()
 }
 
 /**
@@ -468,20 +490,44 @@ const browserSequenceTimers: SequenceTimers = {
 export const CLICK_LEVEL = 0.7
 
 function clickOutput(engine: Engine) {
+  const ctx = engine.context
   if (!engine.clicks) {
-    const ctx = engine.context
-    const buffer = (kind: ClickKind) => {
-      const samples = renderClick(ctx.sampleRate, kind)
+    const bus = ctx.createGain()
+    bus.gain.value = CLICK_LEVEL
+    engine.tone.connect(bus, engine.master)
+    engine.clicks = { bus, buffers: {} }
+  }
+  const clicks = engine.clicks
+  const buffersFor = (sound: ClickSound) => {
+    const make = (kind: ClickKind) => {
+      const samples = renderClick(ctx.sampleRate, kind, sound)
       const b = ctx.createBuffer(1, samples.length, ctx.sampleRate)
       b.getChannelData(0).set(samples)
       return b
     }
-    const bus = ctx.createGain()
-    bus.gain.value = CLICK_LEVEL
-    engine.tone.connect(bus, engine.master)
-    engine.clicks = { bus, buffers: { accent: buffer('accent'), normal: buffer('normal') } }
+    return (clicks.buffers[sound] ??= { accent: make('accent'), normal: make('normal') })
   }
-  return engine.clicks
+  return { bus: clicks.bus, buffersFor }
+}
+
+/** Metronome voice used from the next click on (settings). */
+export function setClickSound(sound: ClickSound) {
+  clickSound = sound
+}
+
+export function getClickSound(): ClickSound {
+  return clickSound
+}
+
+/** Plays one accented click of `sound` now (settings preview). */
+export async function previewClick(sound: ClickSound = clickSound): Promise<void> {
+  const engine = await loadEngine().catch(() => undefined)
+  if (!engine) return
+  const { bus, buffersFor } = clickOutput(engine)
+  const source = engine.context.createBufferSource()
+  source.buffer = buffersFor(sound).accent
+  source.connect(bus)
+  source.start(engine.context.currentTime + START_DELAY)
 }
 
 /** The audio clock and click sound the metronome (E4-05) runs on; undefined without Web Audio. */
@@ -493,9 +539,9 @@ export async function getMetronomeOutput(): Promise<MetronomeOutput | undefined>
     now: () => ctx.currentTime,
     latency: () => outputLatency(ctx),
     click(kind, when) {
-      const { bus, buffers } = clickOutput(engine)
+      const { bus, buffersFor } = clickOutput(engine)
       const source = ctx.createBufferSource()
-      source.buffer = buffers[kind]
+      source.buffer = buffersFor(clickSound)[kind]
       source.connect(bus)
       source.start(Math.max(when, ctx.currentTime))
     },

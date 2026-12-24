@@ -235,7 +235,9 @@ describe('metronome', () => {
 
   it('reports each beat when it is heard, output latency included', async () => {
     const h = harness({ latency: 0.15 })
+    expect(h.metronome.outputLatency()).toBe(0)
     await h.metronome.start({ bpm: 120 })
+    expect(h.metronome.outputLatency()).toBe(0.15)
     const heardAt: number[] = []
     h.metronome.subscribe((e) => e.type === 'beat' && heardAt.push(h.clock.t))
     h.run(2)

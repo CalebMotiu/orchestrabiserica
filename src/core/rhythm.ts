@@ -5,7 +5,7 @@
  * and tied values add up exactly, with no floating-point drift.
  */
 import { ro } from '../i18n/ro'
-import { samePitch, type Pitch } from './pitch'
+import { parse as parsePitch, samePitch, type Pitch } from './pitch'
 
 /** Note value codes: whole, half, quarter, eighth, sixteenth (same codes as lesson data). */
 export type DurationValue = 'w' | 'h' | 'q' | '8' | '16'
@@ -179,4 +179,37 @@ export function durationNameRo(duration: Duration, isRest = false): string {
   if (duration.dots === 1) name += ` ${names.dotted}`
   if (duration.dots === 2) name += ` ${names.doubleDotted}`
   return isRest ? names.rest(name) : name
+}
+
+/**
+ * Parses the compact event notation used by lesson content and demos:
+ * 'C4:q D4:8 r:q F#4:h~ F#4:q C4+E4+G4:h.'. Tokens are separated by spaces;
+ * r = rest, + joins chord tones, a trailing ~ ties to the next event, and a token
+ * without ':' is a quarter note. Throws a SyntaxError naming the bad token.
+ */
+export function parseEvents(text: string): MusicEvent[] {
+  const tokens = text.trim().split(/\s+/).filter(Boolean)
+  if (tokens.length === 0) throw new SyntaxError('No events')
+  return tokens.map((token): MusicEvent => {
+    try {
+      const tie = token.endsWith('~')
+      const parts = token.replace(/~$/, '').split(':')
+      if (parts.length > 2) throw new SyntaxError('too many ":"')
+      const [pitches = '', duration = 'q'] = parts
+      const d = parseDuration(duration)
+      if (pitches === 'r') {
+        if (tie) throw new SyntaxError('a rest cannot be tied')
+        return { kind: 'rest', duration: d }
+      }
+      return {
+        kind: 'note',
+        pitches: pitches.split('+').map(parsePitch),
+        duration: d,
+        ...(tie ? { tieToNext: true } : {}),
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      throw new SyntaxError(`Invalid event "${token}": ${reason}`, { cause: error })
+    }
+  })
 }

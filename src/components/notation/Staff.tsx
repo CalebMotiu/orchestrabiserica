@@ -25,6 +25,7 @@ import { loadStaffRenderer, type RendererModule } from './staffLoader'
 import { noteLabel } from './staffModel'
 
 export type StrumArrow = 'down' | 'up'
+export type NoteMark = 'correct' | 'wrong'
 
 export interface StaffProps {
   /** Sounding pitches, in order. Measures are split by the time signature. */
@@ -43,6 +44,11 @@ export interface StaffProps {
   showNoteLabels?: boolean
   /** Event shown as the current note (instrument colour on its soft tint). */
   highlightIndex?: number
+  /**
+   * E7-03 — Per event: played right (green, ✓ above) or wrong (red, ✗ above),
+   * for live marks in mic exercises.
+   */
+  noteMarks?: readonly (NoteMark | null | undefined)[]
   onNoteTap?: (index: number, event: MusicEvent) => void
   /** Fixed width in px; measured from the container when omitted. */
   width?: number
@@ -77,6 +83,7 @@ export function Staff({
   strumArrows = [],
   showNoteLabels = false,
   highlightIndex,
+  noteMarks = [],
   onNoteTap,
   width: fixedWidth,
   onRender,
@@ -128,6 +135,21 @@ export function Staff({
       el.querySelector(`.ob-n-${highlightIndex}`)?.classList.add('ob-staff-hl')
     }
   }, [result, highlightIndex])
+
+  const marksKey = noteMarks.map((m) => m ?? '').join(',')
+  useLayoutEffect(() => {
+    const el = engraving.current
+    if (!el || !result) return
+    el.querySelectorAll('.ob-staff-ok, .ob-staff-bad').forEach((n) =>
+      n.classList.remove('ob-staff-ok', 'ob-staff-bad'),
+    )
+    marksKey.split(',').forEach((mark, i) => {
+      if (!mark) return
+      el.querySelector(`.ob-n-${i}`)?.classList.add(
+        mark === 'correct' ? 'ob-staff-ok' : 'ob-staff-bad',
+      )
+    })
+  }, [result, marksKey])
 
   const accent = instrument ? ACCENT[instrument.id].text : 'text-primary'
   const colourKey = instrument?.id ?? 'primary'
@@ -182,8 +204,29 @@ export function Staff({
                 const arrow = strumArrows[n.index]
                 const label = showNoteLabels ? noteLabel(event) : undefined
                 const current = n.index === highlightIndex
+                const mark = noteMarks[n.index]
                 return (
                   <g key={n.index} data-overlay={n.index}>
+                    {mark && (
+                      <g data-mark={mark} transform={`translate(${n.x} ${line.staffTop - 30})`}>
+                        <circle
+                          r={9}
+                          fill={tokens.color[mark === 'correct' ? 'success' : 'error']}
+                        />
+                        <path
+                          d={
+                            mark === 'correct'
+                              ? 'M -4 0 L -1 3 L 4 -3'
+                              : 'M -3 -3 L 3 3 M 3 -3 L -3 3'
+                          }
+                          stroke={tokens.color['on-color']}
+                          strokeWidth={2.2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          fill="none"
+                        />
+                      </g>
+                    )}
                     {chord && (
                       <text
                         data-chord={n.index}

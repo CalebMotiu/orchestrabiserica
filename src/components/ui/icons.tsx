@@ -118,3 +118,113 @@ export const PlusIcon = (p: IconProps) => (
     <path d="M12 5v14M5 12h14" />
   </svg>
 )
+export const TargetIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+  </svg>
+)
+export const TrophyIcon = (p: IconProps) => (
+  <svg {...base(p)} fill="currentColor" stroke="none">
+    <path d="M7 3h10v2h3v2a5 5 0 0 1-4.4 5A5 5 0 0 1 13 15v3h3v3H8v-3h3v-3a5 5 0 0 1-2.6-3A5 5 0 0 1 4 7V5h3V3Zm0 4H6a3 3 0 0 0 1.2 2.4C7.1 8.6 7 7.8 7 7Zm10 0c0 .8-.1 1.6-.2 2.4A3 3 0 0 0 18 7h-1Z" />
+  </svg>
+)
+/** Treasure chest for recap lessons, in the gold of the stars. */
+export const ChestIcon = ({ size = 24, ...p }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden focusable={false} {...p}>
+    <g className="fill-secondary stroke-secondary-strong" strokeWidth="3" strokeLinejoin="round">
+      <path d="M8 26c0-11 8-18 24-18s24 7 24 18v4H8v-4Z" />
+      <rect x="8" y="30" width="48" height="26" rx="4" />
+    </g>
+    <path d="M20 10v46M44 10v46" className="stroke-secondary-strong" strokeWidth="3" />
+    <rect x="25" y="24" width="14" height="16" rx="3" className="fill-ink" />
+    <circle cx="32" cy="31" r="2.5" className="fill-secondary" />
+  </svg>
+)
+export const SpeakerIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+    <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+  </svg>
+)
+export const StopIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+  </svg>
+)
+export const TurtleIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 15.5a7 6 0 0 1 14 0z" fill="currentColor" fillOpacity={0.15} />
+    <path d="M18 14.5h1.5a2 2 0 0 0 0-4H18" />
+    <path d="M6.5 15.5l-.5 2.5M15.5 15.5l.5 2.5" />
+    <path d="M8.5 10.5l2.5 5M13.5 10.5l-2.5 5" />
+  </svg>
+)
+export const ChevronLeftIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M15 5l-7 7 7 7" />
+  </svg>
+)
+export const NoteIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M9 18V5l10-2v12" />
+    <circle cx="6.5" cy="18" r="2.5" fill="currentColor" />
+    <circle cx="16.5" cy="15" r="2.5" fill="currentColor" />
+  </svg>
+)
+export const ChordIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="5" y="3" width="14" height="18" rx="1.5" />
+    <path d="M9.5 3v18M14.5 3v18M5 9h14M5 15h14" />
+    <circle cx="9.5" cy="12" r="1.6" fill="currentColor" />
+    <circle cx="14.5" cy="6" r="1.6" fill="currentColor" />
+  </svg>
+)
+export const WaveIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M2 12c1.5-4 3-4 4.5 0s3 4 4.5 0 3-4 4.5 0 3 4 4.5 0 1.5-2 2-2" />
+  </svg>
+)
+export const LockIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+)
+export const DownloadIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+  </svg>
+)
+export const UploadIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 16V5M7 9.5l5-5 5 5M5 20h14" />
+  </svg>
+)
+export const TrashIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+  </svg>
+)
+export const MicIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" />
+  </svg>
+)
+export const HandTapIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L4 15.5a1.6 1.6 0 0 1 2.4-2.1L9 15" />
+  </svg>
+)
+export const PauseIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M9 5v14M15 5v14" />
+  </svg>
+)
+export const PlayIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M7 5l12 7-12 7z" fill="currentColor" />
+  </svg>
+)
