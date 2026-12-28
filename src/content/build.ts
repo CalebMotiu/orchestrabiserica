@@ -124,6 +124,13 @@ export const CHORD_ROOT: Record<string, string> = {
   D: 'D3',
   G: 'G2',
   C: 'C3',
+  G7: 'G2',
+  A7: 'A2',
+  D7: 'D3',
+  E7: 'E2',
+  C7: 'C3',
+  F: 'F2',
+  Bm: 'B2',
 }
 
 /**
@@ -149,7 +156,7 @@ export const strumRhythm = (chords: readonly string[], perChord = 4): string =>
 /** A "what chord is this diagram?" question with two wrong answers. */
 export const diagramQuestion = (
   chord: string,
-  wrong: readonly [string, string],
+  wrong: readonly [string] | readonly [string, string],
   variant?: 'open' | 'easy' | 'mini' | 'barre',
   promptRo = 'Ce acord arată diagrama?',
 ): StepInput =>
@@ -173,14 +180,17 @@ export const playChords = (
     value: 'q',
     pattern: ['down', 'down', 'down', 'down'],
   },
+  timeSig: TimeSig = '4/4',
 ) => ({
   type: 'micChords' as const,
   promptRo,
   measures: [...measures],
-  timeSig: '4/4' as const,
+  timeSig,
   bpm,
   strum: { value: strum.value, pattern: [...strum.pattern] },
 })
+
+type TimeSig = '4/4' | '3/4' | '2/4' | '6/8'
 
 type StrumSlot = 'down' | 'up' | 'rest' | 'ghost'
 
@@ -193,6 +203,7 @@ export function patternStaff(
   chords: readonly string[],
   value: string,
   pattern: readonly StrumSlot[],
+  timeSig: TimeSig = '4/4',
 ) {
   const root = (c: string) => CHORD_ROOT[c] ?? 'E2'
   const slots = chords.flatMap((chord) =>
@@ -200,7 +211,7 @@ export function patternStaff(
   )
   return {
     kind: 'staff' as const,
-    timeSig: '4/4' as const,
+    timeSig,
     events: slots
       .map((s) => (s.slot === 'rest' || s.slot === 'ghost' ? `r:${value}` : `${s.root}:${value}`))
       .join(' '),
@@ -218,11 +229,37 @@ export function patternStaff(
 }
 
 /** A fingerpicked "chord changes" exercise: the chord is checked over each whole measure. */
-export const pickChords = (promptRo: string, measures: readonly string[], bpm: number) => ({
+export const pickChords = (
+  promptRo: string,
+  measures: readonly string[],
+  bpm: number,
+  timeSig: TimeSig = '4/4',
+) => ({
   type: 'micChords' as const,
   promptRo,
   measures: [...measures],
-  timeSig: '4/4' as const,
+  timeSig,
   bpm,
   technique: 'fingerpicking' as const,
 })
+
+/**
+ * One exercise that switches mode (E9-04, C20): measure `i` is strummed or
+ * picked as `techniques[i]` says; both parts are scored.
+ */
+export const mixChords = (
+  promptRo: string,
+  measures: readonly string[],
+  techniques: readonly ('strum' | 'fingerpicking')[],
+  bpm: number,
+  strum: { value: string; pattern: readonly ('down' | 'up' | 'rest' | 'ghost')[] },
+  timeSig: TimeSig = '4/4',
+) => ({
+  ...playChords(promptRo, measures, bpm, strum, timeSig),
+  techniques: [...techniques],
+})
+
+/** 3/4 strum slots in eighths: ↓ (held) ↓↑ ↓↑ — the hymn rhythm of C26. */
+export const WALTZ = ['down', 'rest', 'down', 'up', 'down', 'up'] as const
+/** 3/4 with a down-stroke on every beat (C20, before the hymn rhythm is taught). */
+export const WALTZ_QUARTERS = ['down', 'down', 'down'] as const
