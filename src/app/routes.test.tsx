@@ -53,18 +53,32 @@ describe('routing', () => {
   })
 
   it.each([
-    ['/scores/imn-1', ro.pages.score],
     ['/badges', ro.pages.badges],
-    ['/projection/imn-1', ro.pages.projection],
+    ['/scores/preview', ro.preview.title],
   ])('renders %s', async (path, heading) => {
     renderRoute(path)
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
   })
 
-  it('hides the bottom navigation on full-screen projection routes', async () => {
-    renderRoute('/projection/imn-1')
-    await screen.findByRole('heading', { level: 1 })
-    expect(screen.queryByRole('navigation', { name: ro.nav.label })).not.toBeInTheDocument()
+  describe('scores that are not in the manifest', () => {
+    beforeEach(() => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.resolve(new Response(JSON.stringify({ version: 1, scores: [] })))),
+      )
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('says so on the score screen', async () => {
+      renderRoute('/scores/imn-1')
+      expect(await screen.findByText(ro.scorePlayer.notFound)).toBeInTheDocument()
+    })
+
+    it('hides the bottom navigation on full-screen projection routes', async () => {
+      renderRoute('/projection/imn-1')
+      expect(await screen.findByText(ro.scorePlayer.notFound)).toBeInTheDocument()
+      expect(screen.queryByRole('navigation', { name: ro.nav.label })).not.toBeInTheDocument()
+    })
   })
 
   it.each([

@@ -6,30 +6,13 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { ro } from '@/i18n/ro'
-import { xmlOf } from './manifestBuild'
-import type { ScoreModel } from './model'
-import { parseScore, ScoreParseError } from './parse'
+import { openScoreFile, type OpenedScore } from './openFile'
+import { ScoreParseError } from './parse'
 import { ScorePlayer } from './ScorePlayer'
-
-interface Opened {
-  name: string
-  score: ScoreModel
-  xml: string
-}
-
-/** Reads a user's file into a score; throws ScoreParseError with a Romanian message. */
-export async function openScoreFile(file: File): Promise<Opened> {
-  const xml = xmlOf(file.name, new Uint8Array(await file.arrayBuffer()))
-  return {
-    name: file.name,
-    xml,
-    score: parseScore(xml, { fallbackTitle: file.name.replace(/\.[^.]+$/, '') }),
-  }
-}
 
 export function ScorePreview() {
   const input = useId()
-  const [opened, setOpened] = useState<Opened | null>(null)
+  const [opened, setOpened] = useState<OpenedScore | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
   async function pick(file: File | undefined) {

@@ -85,14 +85,14 @@ export function InstrumentPanel({ part, instrument, beat, large = false }: Instr
           {now.current && (
             <ChordBox
               symbol={now.current.symbol}
-              width={large ? 220 : 150}
+              width={large ? 180 : 150}
               label={ro.scorePlayer.now}
             />
           )}
           {now.next && (
             <ChordBox
               symbol={now.next.symbol}
-              width={large ? 130 : 90}
+              width={large ? 110 : 90}
               label={ro.scorePlayer.next}
             />
           )}
