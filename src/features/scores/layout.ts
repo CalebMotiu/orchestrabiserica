@@ -56,6 +56,6 @@ export function scrollFor(x: number, viewportWidth: number, contentWidth: number
   const wanted = x - viewportWidth * PLAYHEAD_FRACTION
   return Math.max(
     0,
-    Math.min(wanted, Math.max(0, contentWidth - viewportWidth * (1 - PLAYHEAD_FRACTION))),
+    Math.min(wanted, Math.max(0, contentWidth - viewportWidth * PLAYHEAD_FRACTION)),
   )
 }

@@ -44,10 +44,10 @@ describe('staff layout (E10-04)', () => {
     expect(xAtBeat(layout, part, 14)).toBe(270)
   })
 
-  it('keeps the playhead at 30 % of the width and never scrolls past the ends', () => {
+  it('keeps the playhead at 30 % of the width and reaches the very end of the staff', () => {
     expect(PLAYHEAD_FRACTION).toBe(0.3)
     expect(scrollFor(500, 400, 3000)).toBe(380) // 500 - 120
     expect(scrollFor(50, 400, 3000)).toBe(0) // start: the playhead walks right first
-    expect(scrollFor(2990, 400, 3000)).toBe(2720) // end: content ends at the right part of the view
+    expect(scrollFor(2990, 400, 3000)).toBe(2870) // end: the playhead reaches the last bar line
   })
 })

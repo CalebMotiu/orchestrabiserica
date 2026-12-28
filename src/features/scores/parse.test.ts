@@ -138,4 +138,10 @@ describe('MusicXML to the internal model (E10-02)', () => {
     expect(score.parts[0]?.instrument).toBeNull()
     expect(score.warnings.join(' ')).toMatch(/Vioară/)
   })
+
+  it('can leave the repeats out: each written measure once', () => {
+    const score = parseScore(fixture('repeats.musicxml'), { expandRepeats: false })
+    expect(score.parts[0]?.measures.map((m) => m.number)).toEqual(['1', '2', '3', '4'])
+    expect(score.parts[0]?.totalBeats).toBe(16)
+  })
 })

@@ -51,6 +51,8 @@ function RhythmRow({ beats, current }: { beats: number; current: number }) {
   )
 }
 
+const ignorePosition = () => undefined
+
 export function ProjectionView({ score, xml, backTo }: ProjectionViewProps) {
   const { transport, state } = useScoreTransport(score)
   const [position, setPosition] = useState<ViewPosition>({ beat: 0, measure: 0 })
@@ -133,15 +135,21 @@ export function ProjectionView({ score, xml, backTo }: ProjectionViewProps) {
         )}
       </header>
 
-      <StaffScroller
-        xml={xml}
-        partIndex={leadIndex}
-        part={lead}
-        transport={transport}
-        zoom={1.3}
-        onPosition={onPosition}
-        onError={() => setFailed(true)}
-      />
+      {visible.map((p) => {
+        const index = score.parts.indexOf(p)
+        return (
+          <StaffScroller
+            key={p.id}
+            xml={xml}
+            partIndex={index}
+            part={p}
+            transport={transport}
+            zoom={visible.length > 1 ? 1 : 1.3}
+            onPosition={p === lead ? onPosition : ignorePosition}
+            onError={() => setFailed(true)}
+          />
+        )
+      })}
 
       <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
         {visible.map((p) => {

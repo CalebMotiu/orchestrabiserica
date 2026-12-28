@@ -383,6 +383,8 @@ export interface ParseOptions {
   parser?: XmlParser
   /** Used when the file has no title. */
   fallbackTitle?: string
+  /** Play repeats and endings (default) or each written measure once. */
+  expandRepeats?: boolean
 }
 
 export function parseScore(xml: string, options: ParseOptions = {}): ScoreModel {
@@ -400,6 +402,8 @@ export function parseScore(xml: string, options: ParseOptions = {}): ScoreModel 
     )
   }
 
+  const orderOf = (measures: readonly RawMeasure[]) =>
+    options.expandRepeats === false ? measures.map((_, i) => i) : playOrder(measures)
   const names = new Map<string, string>()
   for (const sp of kids(child(root, 'part-list') ?? root, 'score-part')) {
     names.set(sp.getAttribute('id') ?? '', text(sp, 'part-name') ?? sp.getAttribute('id') ?? '')
@@ -416,7 +420,7 @@ export function parseScore(xml: string, options: ParseOptions = {}): ScoreModel 
     const instrument = instrumentOfPart(raw.name)
     if (!instrument)
       warnings.push(`Partea „${raw.name}” nu se potrivește cu mandolina sau chitara.`)
-    const order = playOrder(raw.measures)
+    const order = orderOf(raw.measures)
     const measures: PlayMeasure[] = []
     const events: ScoreEvent[] = []
     const chords: ScoreChord[] = []
@@ -465,7 +469,7 @@ export function parseScore(xml: string, options: ParseOptions = {}): ScoreModel 
   // Tempo marks of the first part, mapped into the play order.
   const first = rawParts[0] as RawPart
   const tempos: ScoreTempo[] = []
-  const order = playOrder(first.measures)
+  const order = orderOf(first.measures)
   let beat = 0
   for (const src of order) {
     const m = first.measures[src] as RawMeasure

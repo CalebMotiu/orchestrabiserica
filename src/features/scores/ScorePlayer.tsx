@@ -2,7 +2,7 @@
  * E10-04/05/06/09 — The score player screen (design 08): title, part tabs, the staff
  * scrolling under the playhead, the instrument picture, progress and controls.
  */
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { BottomSheet } from '@/components/ui/Modal'
@@ -22,6 +22,7 @@ import { cn } from '@/lib/cn'
 import { InstrumentPanel } from './InstrumentPanel'
 import { keyNameOf } from './labelsKey'
 import type { ScoreModel } from './model'
+import { parseScore } from './parse'
 import { partLabel, resolveInstrument } from './partLabels'
 import { StaffScroller, type ViewPosition } from './StaffScroller'
 import { TEMPO_MAX_PCT, TEMPO_MIN_PCT } from './timeline'
@@ -36,7 +37,33 @@ export interface ScorePlayerProps {
   projectionTo?: string
 }
 
-export function ScorePlayer({ score, xml, backTo, projectionTo }: ScorePlayerProps) {
+/** Repeats on/off lives here: another play order is another score model, so the screen starts afresh. */
+export function ScorePlayer(props: ScorePlayerProps) {
+  const [repeats, setRepeats] = useState(true)
+  const { score, xml } = props
+  const model = useMemo(
+    () => (repeats ? score : parseScore(xml, { expandRepeats: false, fallbackTitle: score.title })),
+    [repeats, score, xml],
+  )
+  return (
+    <PlayerBody
+      key={String(repeats)}
+      {...props}
+      score={model}
+      repeats={repeats}
+      onRepeats={setRepeats}
+    />
+  )
+}
+
+function PlayerBody({
+  score,
+  xml,
+  backTo,
+  projectionTo,
+  repeats,
+  onRepeats,
+}: ScorePlayerProps & { repeats: boolean; onRepeats(on: boolean): void }) {
   const { transport, state } = useScoreTransport(score)
   const [partIndex, setPartIndex] = useState(0)
   const [picked, setPicked] = useState<Record<string, FrettedInstrumentId>>({})
@@ -45,6 +72,16 @@ export function ScorePlayer({ score, xml, backTo, projectionTo }: ScorePlayerPro
   const [error, setError] = useState(false)
 
   const part = score.parts[partIndex] ?? score.parts[0]
+  // The chosen instrument is the one you hear: the other parts stay silent.
+  const firstId = score.parts[0]?.id
+  useEffect(() => {
+    if (firstId && score.parts.length > 1) transport.setSolo(firstId)
+  }, [transport, firstId, score.parts.length])
+  const choosePart = (index: number) => {
+    setPartIndex(index)
+    const id = score.parts[index]?.id
+    if (id && state.solo !== id) transport.setSolo(id)
+  }
   const onPosition = useCallback((p: ViewPosition) => setPosition(p), [])
   const onError = useCallback(() => setError(true), [])
 
@@ -101,7 +138,7 @@ export function ScorePlayer({ score, xml, backTo, projectionTo }: ScorePlayerPro
               role="tab"
               type="button"
               aria-selected={i === partIndex}
-              onClick={() => setPartIndex(i)}
+              onClick={() => choosePart(i)}
               className={cn(
                 'min-h-tap rounded-pill border-2 px-4 text-small font-extrabold',
                 i === partIndex
@@ -195,6 +232,36 @@ export function ScorePlayer({ score, xml, backTo, projectionTo }: ScorePlayerPro
             checked={state.countInOn}
             onChange={(on) => transport.setCountInOn(on)}
           />
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-subheading">{ro.scorePlayer.section}</legend>
+            <Toggle label={ro.scorePlayer.repeats} checked={repeats} onChange={onRepeats} />
+            {(['from', 'to'] as const).map((edge) => (
+              <label key={edge} className="flex items-center justify-between gap-4">
+                <span>
+                  {edge === 'from' ? ro.scorePlayer.fromMeasure : ro.scorePlayer.toMeasure}
+                </span>
+                <select
+                  value={state[edge]}
+                  onChange={(e) =>
+                    edge === 'from'
+                      ? transport.setRange(Number(e.target.value), state.to)
+                      : transport.setRange(state.from, Number(e.target.value))
+                  }
+                  className="min-h-tap rounded-md border-2 border-line bg-surface-raised px-3"
+                >
+                  {part.measures.map((_, i) => (
+                    <option
+                      key={i}
+                      value={i}
+                      disabled={edge === 'from' ? i > state.to : i < state.from}
+                    >
+                      {i + 1}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </fieldset>
           <label className="flex items-center justify-between gap-4">
             <span>{ro.scorePlayer.jumpTo}</span>
             <select

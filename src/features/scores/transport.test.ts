@@ -165,4 +165,24 @@ describe('score transport (E10-04, E10-09)', () => {
     await started
     expect(calls).toHaveLength(0)
   })
+
+  it('plays only the chosen measures: starts there, stops at the end of the range, restarts there', async () => {
+    const { transport, heard, calls, stops } = setup()
+    transport.setCountInOn(false)
+    transport.setRange(2, 3) // measures 3 and 4: beats 8–16
+    expect(transport.getState()).toMatchObject({ beat: 8, from: 2, to: 3 })
+    await transport.play()
+    expect(calls[0]?.items[0]?.start).toBe(0)
+    // 60 bpm = 1 s per beat; nothing after beat 16 is scheduled.
+    expect(Math.max(...(calls[0]?.items ?? []).map((i) => i.start))).toBeLessThan(8)
+    heard(8)
+    vi.advanceTimersByTime(60)
+    expect(transport.getState().status).toBe('ended')
+    expect(stops).toHaveBeenCalled()
+    await transport.play()
+    expect(transport.getState().beat).toBe(8)
+    transport.restart()
+    expect(transport.getState().beat).toBe(8)
+    transport.dispose()
+  })
 })

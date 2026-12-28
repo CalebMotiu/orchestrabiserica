@@ -31,6 +31,9 @@ export interface TransportState {
   solo: string | null
   /** Beat where it will start from / stopped at. */
   beat: number
+  /** Part of the piece that plays: first and last measure (play-order index, inclusive). */
+  from: number
+  to: number
 }
 
 /** What the transport needs from the metronome and the sound engine. */
@@ -64,6 +67,8 @@ export interface ScoreTransport {
   /** Jumps to the start of a measure (index in the play order); keeps playing if it was. */
   seekMeasure(index: number): void
   setPercent(percent: number): void
+  /** Plays only measures from..to (0-based, inclusive); moves to the start of the range. */
+  setRange(from: number, to: number): void
   setMetronomeOn(on: boolean): void
   setCountInOn(on: boolean): void
   toggleMute(partId: string): void
@@ -92,7 +97,12 @@ export function createScoreTransport(
 ): ScoreTransport {
   const ref = score.parts[0]
   if (!ref) throw new Error('A score needs at least one part')
-  const total = Math.max(...score.parts.map((p) => p.totalBeats))
+  const lastMeasure = ref.measures.length - 1
+  const startOf = (measure: number) => ref.measures[measure]?.startBeat ?? 0
+  const endOf = (measure: number) => {
+    const m = ref.measures[measure]
+    return m ? m.startBeat + m.beats : 0
+  }
   const beatsPerMeasure = metronomeBeats(score.timeSig)
 
   let state: TransportState = {
@@ -104,6 +114,8 @@ export function createScoreTransport(
     muted: [],
     solo: null,
     beat: 0,
+    from: 0,
+    to: lastMeasure,
   }
   const listeners = new Set<Listener>()
   let handles: PlaybackHandle[] = []
@@ -131,16 +143,16 @@ export function createScoreTransport(
     if (state.status !== 'playing' && state.status !== 'counting') return state.beat
     const heard = deps.heardBeat()
     if (heard === null) return state.beat
-    return Math.min(total, origin + Math.max(0, heard))
+    return Math.min(endOf(state.to), origin + Math.max(0, heard))
   }
 
   const watch = () => {
     watcher = deps.setInterval(() => {
       const beat = getBeat()
       if (state.status === 'counting' && (deps.heardBeat() ?? -1) >= 0) set({ status: 'playing' })
-      if (beat >= total - 1e-6 && state.status === 'playing') {
+      if (beat >= endOf(state.to) - 1e-6 && state.status === 'playing') {
         silence()
-        set({ status: 'ended', beat: total })
+        set({ status: 'ended', beat: endOf(state.to) })
       }
     }, 50)
   }
@@ -161,7 +173,10 @@ export function createScoreTransport(
     }
     const secondsPerBeat = 60 / bpm
     for (const part of audibleParts(score.parts, state.muted, state.solo)) {
-      const items = timelineFrom(part, secondsPerBeat, fromBeat)
+      const limit = (endOf(state.to) - fromBeat) * secondsPerBeat
+      const items = timelineFrom(part, secondsPerBeat, fromBeat).filter(
+        (i) => i.start < limit - 1e-6,
+      )
       if (items.length === 0) continue
       handles.push(deps.playTimeline(items, { voice: voiceOf(part), startAt: downbeat }))
     }
@@ -171,7 +186,7 @@ export function createScoreTransport(
   /** Re-starts at the current position without a count-in, when it is playing. */
   const restartIfRunning = () => {
     if (state.status === 'playing' || state.status === 'counting') {
-      const here = Math.min(getBeat(), total - 1e-3)
+      const here = Math.min(getBeat(), endOf(state.to) - 1e-3)
       void begin(here, 0)
     }
   }
@@ -185,7 +200,8 @@ export function createScoreTransport(
     getBeat,
     async play() {
       if (state.status === 'playing' || state.status === 'counting') return
-      const from = state.status === 'ended' || state.beat >= total - 1e-6 ? 0 : state.beat
+      const outside = state.beat < startOf(state.from) || state.beat >= endOf(state.to) - 1e-6
+      const from = state.status === 'ended' || outside ? startOf(state.from) : state.beat
       await begin(from, state.countInOn ? 1 : 0)
     },
     pause() {
@@ -200,7 +216,7 @@ export function createScoreTransport(
     },
     restart() {
       silence()
-      set({ status: 'idle', beat: 0 })
+      set({ status: 'idle', beat: startOf(state.from) })
     },
     seekMeasure(index) {
       const m = ref.measures[Math.min(Math.max(0, index), ref.measures.length - 1)]
@@ -212,6 +228,13 @@ export function createScoreTransport(
       const clamped = Math.min(150, Math.max(25, Math.round(percent)))
       set({ percent: clamped, bpm: effectiveBpm(score.bpm, clamped) })
       restartIfRunning()
+    },
+    setRange(from, to) {
+      const a = Math.min(Math.max(0, Math.round(from)), lastMeasure)
+      const b = Math.min(Math.max(a, Math.round(to)), lastMeasure)
+      const running = state.status === 'playing' || state.status === 'counting'
+      set({ from: a, to: b, ...(running ? {} : { beat: startOf(a), status: 'idle' as const }) })
+      if (running) void begin(startOf(a), 0)
     },
     setMetronomeOn(on) {
       set({ metronomeOn: on })

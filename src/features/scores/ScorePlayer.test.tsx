@@ -97,16 +97,18 @@ describe('Score player (E10-04…06, E10-09)', () => {
     expect(screen.getByRole('img', { name: /mandolin/i })).toBeInTheDocument()
   })
 
-  it('Pornește counts in, schedules both parts on the same downbeat, and the button becomes Pauză', async () => {
+  it('Pornește counts in, plays only the selected instrument, and the button becomes Pauză', async () => {
     const user = userEvent.setup()
     show()
     await user.click(screen.getByRole('button', { name: ro.scorePlayer.play }))
     expect(fakeStore.countInThen).toHaveBeenCalledWith(1)
-    expect(playTimeline).toHaveBeenCalledTimes(2)
-    const starts = playTimeline.mock.calls.map(
-      (c) => (c as unknown as [unknown, { startAt: number }])[1].startAt,
-    )
-    expect(starts).toEqual([5, 5])
+    // The guitar tab is selected: only the guitar is heard, on the metronome's downbeat.
+    expect(playTimeline).toHaveBeenCalledTimes(1)
+    const [, options] = playTimeline.mock.calls[0] as unknown as [
+      unknown,
+      { startAt: number; voice: string },
+    ]
+    expect(options).toMatchObject({ startAt: 5, voice: 'guitarSampled' })
     expect(screen.getByRole('button', { name: ro.scorePlayer.pause })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: ro.scorePlayer.pause }))
     expect(fakeStore.stop).toHaveBeenCalled()
@@ -122,14 +124,32 @@ describe('Score player (E10-04…06, E10-09)', () => {
     expect(screen.getByText(ro.scorePlayer.tempoValue(50, 40))).toBeInTheDocument()
     await user.click(screen.getByRole('switch', { name: ro.scorePlayer.metronome }))
     expect(fakeStore.setClicksOn).toHaveBeenLastCalledWith(false)
-    await user.selectOptions(screen.getByRole('combobox'), '9')
-    await user.click(
-      screen.getByRole('button', { name: ro.scorePlayer.mute(ro.instruments.guitar) }),
-    )
     await user.click(screen.getAllByRole('button', { name: ro.common.close })[0]!)
     await user.click(screen.getByRole('button', { name: ro.scorePlayer.play }))
-    // Guitar muted: only the mandolin part is scheduled.
     expect(playTimeline).toHaveBeenCalledTimes(1)
+  })
+
+  it('choosing the mandolin tab makes the mandolin the only sound', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('tab', { name: ro.instruments.mandolin }))
+    await user.click(screen.getByRole('button', { name: ro.scorePlayer.play }))
+    expect(playTimeline).toHaveBeenCalledTimes(1)
+    expect((playTimeline.mock.calls[0] as unknown[])[1]).toMatchObject({ voice: 'mandolinSampled' })
+  })
+
+  it('plays only a chosen part of the song, with or without the repeats', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('button', { name: ro.metronome.open }))
+    await user.selectOptions(screen.getByLabelText(ro.scorePlayer.fromMeasure), '4')
+    await user.selectOptions(screen.getByLabelText(ro.scorePlayer.toMeasure), '7')
+    await user.click(screen.getAllByRole('button', { name: ro.common.close })[0]!)
+    await user.click(screen.getByRole('button', { name: ro.scorePlayer.play }))
+    // Starts at measure 5 (beat 16) and nothing from after measure 8 is scheduled.
+    const items = (playTimeline.mock.calls[0] as unknown as [{ start: number }[]])[0]
+    expect(items[0]?.start).toBe(0)
+    expect(Math.max(...items.map((i) => i.start))).toBeLessThan(16 * 1) // 4 measures × 4 beats × 1 s
   })
 
   it('the picture follows the clock: during playback the progress moves to the right measure', async () => {
