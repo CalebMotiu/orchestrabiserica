@@ -86,9 +86,30 @@ export function lessonItems(lesson: Lesson, reviews: readonly SessionReview[] = 
   return [...steps, ...review, ...mic]
 }
 
-export function startSession(lesson: Lesson, reviews: readonly SessionReview[] = []): SessionState {
+/**
+ * The lesson to play (E9): when it has variants, one is picked at random and its
+ * steps follow the lesson's own; its mic exercise replaces the lesson's.
+ */
+export function resolveVariant(lesson: Lesson, random: () => number = Math.random): Lesson {
+  const { variants } = lesson
+  if (!variants?.length) return lesson
+  const variant = variants[Math.min(variants.length - 1, Math.floor(random() * variants.length))]
+  if (!variant) return lesson
   return {
-    queue: lessonItems(lesson, reviews),
+    ...lesson,
+    steps: [...lesson.steps, ...variant.steps],
+    micExercise: variant.micExercise ?? lesson.micExercise,
+    variants: undefined,
+  }
+}
+
+export function startSession(
+  lesson: Lesson,
+  reviews: readonly SessionReview[] = [],
+  random: () => number = Math.random,
+): SessionState {
+  return {
+    queue: lessonItems(resolveVariant(lesson, random), reviews),
     position: 0,
     phase: 'answering',
     outcome: undefined,

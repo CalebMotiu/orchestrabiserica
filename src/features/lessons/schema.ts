@@ -351,13 +351,34 @@ export const micChordsStepSchema = z
     timeSig: timeSigSchema,
     bpm: bpmSchema,
     technique: z.enum(['strum', 'fingerpicking']).default('strum'),
+    /**
+     * E9-09 (C44): the capo fret. `measures` are the chords that SOUND; the diagrams
+     * show the shapes to play with the capo on that fret (A with capo 2 → the G shape).
+     */
+    capo: z.number().int().min(1).max(7).optional(),
+    /**
+     * E9-04 (C20): the technique of each measure, when one exercise switches mode
+     * (verse picked, chorus strummed). Wins over `technique`; both parts are scored.
+     */
+    techniques: z
+      .array(z.enum(['strum', 'fingerpicking']))
+      .min(1)
+      .optional(),
     /** Strum pattern for one measure: `pattern[i]` lasts `value`. */
     strum: z
       .strictObject({ value: durationSchema, pattern: z.array(strumSchema).min(1) })
       .optional(),
   })
   .superRefine((step, ctx) => {
-    if (step.technique === 'strum' && !step.strum) {
+    if (step.techniques && step.techniques.length !== step.measures.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['techniques'],
+        message: `techniques has ${step.techniques.length} entries but there are ${step.measures.length} measures`,
+      })
+    }
+    const strums = step.techniques ? step.techniques.includes('strum') : step.technique === 'strum'
+    if (strums && !step.strum) {
       ctx.addIssue({ code: 'custom', path: ['strum'], message: 'a strum step needs a pattern' })
     }
     if (step.strum) {
@@ -402,24 +423,50 @@ export const STEP_TYPES = stepSchema.options.map((o) => o.shape.type.value)
 
 export const LESSON_ID_RE = /^([A-Z]{1,2})(\d{1,3})$/
 
-export const lessonSchema = z.strictObject({
-  /** 'M1', 'C14'. */
-  id: z.string().regex(LESSON_ID_RE, 'lesson id must look like M1 or C14'),
-  titleRo: textRo,
-  summaryRo: textRo,
-  kind: z.enum(['normal', 'recap', 'exam']).default('normal'),
-  /**
-   * Notes this lesson teaches (E8-03). From the first lesson that lists any, no
-   * exercise may use a note that has not been introduced by then.
-   */
-  introduces: z.array(noteSchema).optional(),
-  steps: z.array(stepSchema).min(1),
+/** One alternative of a lesson (E9): extra steps and, optionally, another mic exercise. */
+export const lessonVariantSchema = z.strictObject({
+  steps: z.array(stepSchema).default([]),
   micExercise: micExerciseSchema.optional(),
-  /** Earlier lessons whose exercises come back as reviews here (E6-10). */
-  reviewFrom: z
-    .array(z.string().regex(LESSON_ID_RE, 'lesson id must look like M1 or C14'))
-    .optional(),
 })
+
+export const lessonSchema = z
+  .strictObject({
+    /** 'M1', 'C14'. */
+    id: z.string().regex(LESSON_ID_RE, 'lesson id must look like M1 or C14'),
+    titleRo: textRo,
+    summaryRo: textRo,
+    kind: z.enum(['normal', 'recap', 'exam']).default('normal'),
+    /**
+     * Notes this lesson teaches (E8-03). From the first lesson that lists any, no
+     * exercise may use a note that has not been introduced by then.
+     */
+    introduces: z.array(noteSchema).optional(),
+    steps: z.array(stepSchema).min(1),
+    micExercise: micExerciseSchema.optional(),
+    /** Earlier lessons whose exercises come back as reviews here (E6-10). */
+    reviewFrom: z
+      .array(z.string().regex(LESSON_ID_RE, 'lesson id must look like M1 or C14'))
+      .optional(),
+    /**
+     * E9: alternatives, one picked at random each time the lesson starts (the exam
+     * key, C45; the random roots, C38). The picked variant's `steps` follow the
+     * lesson's own, and its `micExercise` replaces the lesson's. All variants have
+     * the same number of steps, so every step keeps its identity.
+     */
+    variants: z.array(lessonVariantSchema).min(2).optional(),
+  })
+  .superRefine((lesson, ctx) => {
+    const first = lesson.variants?.[0]
+    lesson.variants?.forEach((variant, i) => {
+      if (variant.steps.length !== first?.steps.length) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['variants', i, 'steps'],
+          message: `every variant needs ${first?.steps.length} steps like the first one`,
+        })
+      }
+    })
+  })
 
 export const unitSchema = z.strictObject({
   /** 'unit-01': the file name without extension. */

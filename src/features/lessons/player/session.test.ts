@@ -1,6 +1,7 @@
 import { lessonSchema, type Lesson } from '../schema'
 import {
   currentItem,
+  resolveVariant,
   scoreSession,
   sessionProgress,
   sessionReducer,
@@ -203,5 +204,54 @@ describe('lesson session', () => {
         { exerciseId: 'M11-5', stars: 3, accuracy: 1 },
       ])
     })
+  })
+})
+
+describe('lesson variants (E9)', () => {
+  const mic = (bpm: number) => ({
+    type: 'micNotes' as const,
+    promptRo: 'Cântă',
+    events: 'A4 B4 C5 D5',
+    timeSig: '4/4',
+    bpm,
+  })
+  const VARIANT_LESSON: Lesson = lessonSchema.parse({
+    id: 'M11',
+    titleRo: 'Coarda La',
+    summaryRo: 'La, Si, Do, Re',
+    steps: [{ type: 'explain', textRo: 'Patru note.' }],
+    micExercise: mic(70),
+    variants: [
+      { steps: [quiz('key-g')], micExercise: mic(60) },
+      { steps: [quiz('key-d')], micExercise: mic(80) },
+    ],
+  })
+
+  it('appends the picked variant after the lesson steps and swaps its mic exercise', () => {
+    const first = resolveVariant(VARIANT_LESSON, () => 0)
+    const second = resolveVariant(VARIANT_LESSON, () => 0.99)
+    expect(first.steps).toHaveLength(2)
+    expect(first.steps.at(-1)).toMatchObject({ id: 'key-g' })
+    expect(second.steps.at(-1)).toMatchObject({ id: 'key-d' })
+    expect(second.micExercise).toMatchObject({ bpm: 80 })
+    expect(first.variants).toBeUndefined()
+  })
+
+  it('leaves a lesson without variants untouched and starts a session from the pick', () => {
+    expect(resolveVariant(LESSON)).toBe(LESSON)
+    const state = startSession(VARIANT_LESSON, [], () => 0.99)
+    expect(state.queue.map((i) => i.step.type)).toContain('multipleChoice')
+    expect(state.queue.at(-1)?.step).toMatchObject({ type: 'micNotes', bpm: 80 })
+  })
+
+  it('refuses variants with different numbers of steps', () => {
+    const bad = lessonSchema.safeParse({
+      id: 'M11',
+      titleRo: 'Coarda La',
+      summaryRo: 'La',
+      steps: [{ type: 'explain', textRo: 'Patru note.' }],
+      variants: [{ steps: [quiz()] }, { steps: [] }],
+    })
+    expect(bad.success).toBe(false)
   })
 })
