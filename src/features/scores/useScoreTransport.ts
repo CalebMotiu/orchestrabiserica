@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getAudioContext, playTimeline, voiceFor } from '@/audio/engine'
+import { getAudioContext, playTimeline } from '@/audio/engine'
 import { metronome } from '@/audio/metronome'
 import { useMetronomeStore } from '@/features/metronome/metronomeStore'
 import type { ScoreModel } from './model'
@@ -34,7 +34,7 @@ export function realTransportDeps(): TransportDeps {
 export function useScoreTransport(score: ScoreModel) {
   const [transport] = useState<ScoreTransport>(() =>
     createScoreTransport(score, realTransportDeps(), (part) =>
-      voiceFor(part.instrument ?? 'guitar'),
+      part.instrument === 'mandolin' ? 'mandolinSampled' : 'guitarSampled',
     ),
   )
   const [state, setState] = useState<TransportState>(() => transport.getState())

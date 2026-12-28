@@ -28,7 +28,38 @@ type Sampler = InstanceType<ToneModule['Sampler']>
 type Volume = InstanceType<ToneModule['Volume']>
 
 export type PluckVoiceId = 'mandolin' | 'guitar'
-export type VoiceId = 'piano' | PluckVoiceId
+/**
+ * Recorded instruments for the score player: real acoustic guitar and a nylon-string
+ * guitar played short and bright for the mandolin (no free mandolin samples exist).
+ * Samples: Tone.js instruments, CC-BY 3.0 (public/audio/*\/LICENSE.txt).
+ */
+export type SampledVoiceId = 'guitarSampled' | 'mandolinSampled'
+export type VoiceId = 'piano' | PluckVoiceId | SampledVoiceId
+
+const isSampled = (voice: VoiceId): voice is SampledVoiceId =>
+  voice === 'guitarSampled' || voice === 'mandolinSampled'
+
+const SAMPLED = {
+  guitarSampled: {
+    dir: 'guitar',
+    notes: 'A2 As2 B2 C3 Cs3 D3 Ds3 E3 F3 Fs3 G3 Gs3 A3 As3 B3 C4 Cs4 D4 Ds4 E4 F4 Fs4 G4 Gs4',
+    release: 0.8,
+    lowpassHz: 5000,
+    levelDb: 0,
+    /** Longest a note rings, seconds. */
+    maxRing: 4,
+    velocity: 0.8,
+  },
+  mandolinSampled: {
+    dir: 'mandolin',
+    notes: 'E2 Gs2 B2 D3 Fs3 A3 Cs4 E4 Gs4 B4 D5 Fs5 A5',
+    release: 0.25,
+    lowpassHz: 7500,
+    levelDb: 2,
+    maxRing: 0.7,
+    velocity: 0.9,
+  },
+} as const
 
 export interface VoiceSpec {
   /** Lowpass in the comb filter: higher = brighter. */
@@ -146,6 +177,7 @@ interface Engine {
 let context: AudioContext | undefined
 let enginePromise: Promise<Engine> | undefined
 let pianoPromise: Promise<Sampler> | undefined
+const sampledPromises: Partial<Record<SampledVoiceId, Promise<Sampler>>> = {}
 let primed = false
 let masterVolume = 0.8
 let clickSound: ClickSound = 'wood'
@@ -316,6 +348,38 @@ function loadPiano(engine: Engine): Promise<Sampler> {
   return pianoPromise
 }
 
+/** Loads one recorded instrument once: sampler → low-pass → master. */
+function loadSampled(engine: Engine, id: SampledVoiceId): Promise<Sampler> {
+  const spec = SAMPLED[id]
+  const existing = sampledPromises[id]
+  if (existing) return existing
+  const promise = new Promise<Sampler>((resolve, reject) => {
+    const { tone } = engine
+    const filter = new tone.Filter({
+      type: 'lowpass',
+      frequency: spec.lowpassHz,
+      rolloff: -12,
+      Q: 0.5,
+    }).connect(engine.master)
+    const urls = Object.fromEntries(
+      spec.notes.split(' ').map((n) => [n.replace('s', '#'), `${n}.mp3`]),
+    )
+    const sampler: Sampler = new tone.Sampler({
+      urls,
+      baseUrl: `${import.meta.env.BASE_URL}audio/${spec.dir}/`,
+      release: spec.release,
+      onload: () => resolve(sampler),
+      onerror: (error) => reject(error),
+    }).connect(filter)
+    sampler.volume.value = spec.levelDb
+  })
+  sampledPromises[id] = promise
+  promise.catch(() => {
+    sampledPromises[id] = undefined
+  })
+  return promise
+}
+
 interface ResolvedVoice {
   voice: VoiceId
   piano?: Sampler
@@ -323,6 +387,14 @@ interface ResolvedVoice {
 
 /** The piano needs its samples; if they cannot load (offline, first run), use the guitar. */
 async function resolveVoice(engine: Engine, voice: VoiceId): Promise<ResolvedVoice> {
+  if (isSampled(voice)) {
+    try {
+      return { voice, piano: await loadSampled(engine, voice) }
+    } catch {
+      // Offline before the first load: fall back to the synthesized string of the same kind.
+      return { voice: voice === 'mandolinSampled' ? 'mandolin' : 'guitar' }
+    }
+  }
   if (voice !== 'piano') return { voice }
   try {
     return { voice, piano: await loadPiano(engine) }
@@ -363,10 +435,16 @@ function strike(
   when: number,
 ): Release[] {
   const { voice, piano } = resolved
-  if (voice === 'piano') {
+  if (voice === 'piano' || isSampled(voice)) {
     if (!piano) return []
     const frequency = toFrequency(pitch)
-    piano.triggerAttackRelease(frequency, seconds, when, PIANO.velocity)
+    const spec = isSampled(voice) ? SAMPLED[voice] : undefined
+    piano.triggerAttackRelease(
+      frequency,
+      spec ? Math.min(seconds, spec.maxRing) : seconds,
+      when,
+      spec?.velocity ?? PIANO.velocity,
+    )
     return [(time) => piano.triggerRelease(frequency, time)]
   }
   return pluck(engine, voice, pitch, seconds, when).map(
@@ -679,8 +757,8 @@ export function playTimeline(
       if (engineRef && resolvedRef) {
         const now = engineRef.context.currentTime
         const { voice: used, piano } = resolvedRef
-        if (used === 'piano') piano?.releaseAll(now)
-        else engineRef.pools[used].synths.forEach((s) => s.triggerRelease(now))
+        if (used === 'piano' || isSampled(used)) piano?.releaseAll(now)
+        else engineRef.pools[used as PluckVoiceId].synths.forEach((s) => s.triggerRelease(now))
         // Already queued but not started yet (at most one look-ahead window): release right away.
         for (const q of queued) if (q.when > now) q.release(q.when)
       }
