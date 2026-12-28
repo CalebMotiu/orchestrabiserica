@@ -5,7 +5,7 @@ import { ro } from '@/i18n/ro'
 import { cn } from '@/lib/cn'
 import { loadManifest, type Manifest, type ManifestScore } from '@/features/scores/manifest'
 import { readRecent, visibleScores, type InstrumentFilter } from '@/features/scores/library'
-import { keyNameOf } from '@/features/scores/labels'
+import { keyNameOf } from '@/features/scores/labelsKey'
 
 const FILTERS: InstrumentFilter[] = ['all', 'mandolin', 'guitar']
 

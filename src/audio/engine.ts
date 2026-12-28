@@ -567,7 +567,38 @@ export function playSequence(
   bpm: number,
   options: SequenceOptions = {},
 ): PlaybackHandle {
-  const timeline = scheduleEvents(events, bpm, options.beatUnit ?? dur('q'))
+  const timeline = scheduleEvents(events, bpm, options.beatUnit ?? dur('q')).map((item) => ({
+    index: item.index,
+    start: item.start,
+    duration: item.duration,
+    attack: item.attack,
+    sounding: item.sounding,
+    pitches: item.event.kind === 'note' ? item.event.pitches : [],
+  }))
+  return playTimeline(timeline, options)
+}
+
+/** One sound (or rest) on an absolute timeline, in seconds from the start. */
+export interface TimelineItem {
+  /** Reported to `onEvent` when the item is heard. */
+  index: number
+  start: number
+  duration: number
+  /** False for a tie continuation or a rest: nothing is struck. */
+  attack: boolean
+  /** How long the attack rings (tied continuations included). */
+  sounding: number
+  pitches: readonly Pitch[]
+}
+
+/**
+ * Plays a prebuilt timeline (the score player builds its own from MusicXML, where
+ * durations are not always note values). Same clock, ties and stop() as playSequence.
+ */
+export function playTimeline(
+  timeline: readonly TimelineItem[],
+  options: SequenceOptions = {},
+): PlaybackHandle {
   const voice = options.voice ?? defaultVoice
   const spread = (options.strumSpreadMs ?? 12) / 1000
   const total = timeline.reduce((end, e) => Math.max(end, e.start + e.duration), 0)
@@ -612,8 +643,8 @@ export function playSequence(
         items: timeline.map((item) => ({
           at: item.start,
           run: (when) => {
-            if (item.attack && item.event.kind === 'note') {
-              strumOrder(item.event.pitches, 'down').forEach((p, i) => {
+            if (item.attack && item.pitches.length > 0) {
+              strumOrder(item.pitches, 'down').forEach((p, i) => {
                 const at = when + i * spread
                 for (const release of strike(engine, resolved, p, item.sounding, at)) {
                   queued.push({ release, when: at })
