@@ -22,7 +22,9 @@ function contentFiles() {
     const folder = join(dir, name)
     if (!statSync(folder).isDirectory()) continue
     for (const file of readdirSync(folder)) {
-      if (file.endsWith('.ts') && !file.endsWith('.test.ts')) {
+      // Helpers next to the units (the hymns' data, E9) are not unit files.
+      const helper = file === 'songs.ts' || file.endsWith('.generated.ts')
+      if (file.endsWith('.ts') && !file.endsWith('.test.ts') && !helper) {
         files.push(relative(root, join(folder, file)).split('\\').join('/'))
       }
     }
