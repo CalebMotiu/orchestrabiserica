@@ -1,14 +1,56 @@
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { ro } from '@/i18n/ro'
-import { MetronomePanel } from '@/features/metronome/MetronomePanel'
-import { PlaceholderPage } from './PlaceholderPage'
+import { markOpened } from '@/features/scores/library'
+import { loadScore, type LoadedScore } from '@/features/scores/loadScore'
+import { ScorePlayer } from '@/features/scores/ScorePlayer'
+
+type Loaded =
+  | { status: 'loading' }
+  | { status: 'missing' }
+  | { status: 'error' }
+  | ({ status: 'ready' } & LoadedScore)
 
 export function Component() {
-  const { id } = useParams()
+  const { id = '' } = useParams()
+  return <LoadedScoreScreen key={id} id={id} />
+}
+
+function LoadedScoreScreen({ id }: { id: string }) {
+  const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' })
+
+  useEffect(() => {
+    let alive = true
+    loadScore(id).then(
+      (result) => {
+        if (!alive) return
+        if (!result) return setLoaded({ status: 'missing' })
+        markOpened(id)
+        setLoaded({ status: 'ready', ...result })
+      },
+      () => alive && setLoaded({ status: 'error' }),
+    )
+    return () => {
+      alive = false
+    }
+  }, [id])
+
+  if (loaded.status === 'loading')
+    return <p className="py-10 text-center text-ink-muted">{ro.scorePlayer.loading}</p>
+  if (loaded.status === 'missing')
+    return <p className="py-10 text-center">{ro.scorePlayer.notFound}</p>
+  if (loaded.status === 'error')
+    return (
+      <p role="alert" className="py-10 text-center">
+        {ro.scorePlayer.error}
+      </p>
+    )
   return (
-    <>
-      <PlaceholderPage title={ro.pages.score} subtitle={id} />
-      <MetronomePanel />
-    </>
+    <ScorePlayer
+      score={loaded.score}
+      xml={loaded.xml}
+      backTo="/scores"
+      projectionTo={`/projection/${id}`}
+    />
   )
 }
