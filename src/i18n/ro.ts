@@ -694,6 +694,7 @@ export const ro = {
     now: 'Acum',
     next: 'Urmează',
     measure: (n: number, total: number) => `Măsura ${n} din ${total}`,
+    capo: (fret: number) => `Capodastru la căsuța ${fret}`,
     heard: (chord: string) => `Aud: ${chord}`,
     summary: (chords: number, changes: number, rhythm: number) =>
       `Acorduri: ${Math.round(chords * 100)}% · Schimbări la timp: ${Math.round(changes * 100)}% · Ritm: ${Math.round(rhythm * 100)}%`,

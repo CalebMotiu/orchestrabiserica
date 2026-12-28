@@ -7,6 +7,7 @@ import { createMicAnalyzer } from './analysis'
 import { chordTemplate } from './chroma'
 import { createFrameAssembler, HOP_SIZE } from './frames'
 import {
+  capoShapeSymbol,
   chordStaff,
   chordStars,
   chordsRunEnd,
@@ -236,5 +237,60 @@ describe('chord changes on synthetic audio (E7-07)', () => {
     const r = judgeChords(exercise, input, bpm, chordsRunEnd(exercise))
     expect(r.measures.map((m) => m.match?.symbol)).toEqual(['G', 'C', 'D'])
     expect(r.stars).toBe(3)
+  })
+
+  describe('one exercise, two techniques (E9-04, C20)', () => {
+    // Two picked measures (whole-measure chords), then two strummed ones.
+    const MIXED: ChordExercise = {
+      ...QUARTERS,
+      measures: chords('G', 'C', 'G', 'D'),
+      techniques: ['fingerpicking', 'fingerpicking', 'strum', 'strum'],
+    }
+    const plucks: [number, string][] = [
+      [0, 'G'],
+      [1.5, 'G'],
+      [4, 'C'],
+      [5.5, 'C'],
+    ]
+    const rightStrums = (): [number, string][] => [
+      ...plucks,
+      ...[8, 9, 10, 11].map((t) => [t, 'G'] as [number, string]),
+      ...[12, 13, 14, 15].map((t) => [t, 'D'] as [number, string]),
+    ]
+
+    it('plucks in the picked part are not extra strums; both parts earn 3 stars', () => {
+      const r = judgeChords(MIXED, simulate(rightStrums(), 17), 60, 17)
+      expect(r.rhythmScore).toBe(1)
+      expect(r.changeScore).toBe(1)
+      expect(r.stars).toBe(3)
+    })
+
+    it('the lesson stars are the weaker part', () => {
+      // The strummed part plays the wrong chords; the picked part is right.
+      const wrong: [number, string][] = [
+        ...plucks,
+        ...[8, 9, 10, 11].map((t) => [t, 'E'] as [number, string]),
+        ...[12, 13, 14, 15].map((t) => [t, 'A'] as [number, string]),
+      ]
+      const r = judgeChords(MIXED, simulate(wrong, 17), 60, 17)
+      expect(r.measures.map((j) => j.mark)).toEqual(['correct', 'correct', 'wrong', 'wrong'])
+      expect(r.stars).toBe(0)
+    })
+
+    it('draws a whole-measure note for picked measures and the pattern for strummed ones', () => {
+      const staff = chordStaff(MIXED, ['G', 'C', 'G', 'D'], parse('B4'))
+      expect(staff.measureStart).toEqual([0, 1, 2, 6])
+      expect(staff.events.length).toBe(10)
+    })
+  })
+
+  describe('capo (E9-09, C44)', () => {
+    it('shows the shape to play: the sounding chord moved down by the capo fret', () => {
+      const shapes = (symbols: string[], capo: number) =>
+        symbols.map((s) => capoShapeSymbol(parseChordSymbol(s), capo))
+      expect(shapes(['A', 'D', 'E', 'A'], 2)).toEqual(['G', 'C', 'D', 'G'])
+      expect(shapes(['Bm', 'F#m'], 2)).toEqual(['Am', 'Em'])
+      expect(shapes(['G', 'C', 'D7'], 3)).toEqual(['E', 'A', 'B7'])
+    })
   })
 })

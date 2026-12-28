@@ -15,7 +15,7 @@
  * rhythm ≥ 80 % (and chords ≥ 90 %). Fingerpicking checks the chords only: ★ ≥ 50 %, ★★ ≥ 70 %,
  * ★★★ ≥ 90 %.
  */
-import type { Chord } from '@/core/chords'
+import { formatChordSymbol, type Chord } from '@/core/chords'
 import {
   dur,
   measureTicks,
@@ -24,12 +24,12 @@ import {
   type MusicEvent,
   type TimeSignature,
 } from '@/core/rhythm'
-import type { Pitch } from '@/core/pitch'
+import { fromMidi, toMidi, type Pitch } from '@/core/pitch'
 import type { Stars } from '@/db/db'
 import { averageChroma, matchChord, STRUM_WINDOW, type ChordMatch } from './chroma'
 
-export const CHANGE_TOLERANCE = 0.3
-export const STRUM_TOLERANCE = 0.2
+export const CHANGE_TOLERANCE = 0.4
+export const STRUM_TOLERANCE = 0.3
 /** Chroma frames this soon after a strum (s) are its noisy attack: skipped. */
 export const ATTACK_SKIP = 0.03
 
@@ -41,11 +41,35 @@ export const CHORD_STARS = {
 /** `ghost`: a stroke made in the air (E9-03): shown as a faint arrow, never expected to sound. */
 export type Strum = 'down' | 'up' | 'rest' | 'ghost'
 
+export type Technique = 'strum' | 'fingerpicking'
+
 export interface ChordExercise {
   measures: readonly Chord[]
   timeSig: TimeSignature
-  technique: 'strum' | 'fingerpicking'
+  technique: Technique
+  /** E9-04: the technique of each measure when one exercise switches mode; wins over `technique`. */
+  techniques?: readonly Technique[]
   strum?: { value: Duration; pattern: readonly Strum[] }
+}
+
+/** The technique of measure `m`. */
+export const techniqueOf = (exercise: ChordExercise, m: number): Technique =>
+  exercise.techniques?.[m] ?? exercise.technique
+
+/** True when the exercise has both strummed and picked measures. */
+export const isMixed = (exercise: ChordExercise): boolean =>
+  !!exercise.techniques &&
+  exercise.techniques.includes('strum') &&
+  exercise.techniques.includes('fingerpicking')
+
+/**
+ * The chord shape to play with a capo: the sounding chord moved down by `capo`
+ * semitones (A with capo 2 → G). Spelled with sharps, except flat chords stay flat.
+ */
+export function capoShapeSymbol(chord: Chord, capo: number): string {
+  const root = { ...chord.root, octave: 4 }
+  const down = fromMidi(toMidi(root) - capo, chord.root.alter >= 0)
+  return formatChordSymbol({ root: { step: down.step, alter: down.alter }, quality: chord.quality })
 }
 
 /** Beats in a measure (in beat units of the time signature). */
@@ -110,7 +134,7 @@ function measureChroma(
   const B = beatsPerMeasure(exercise.timeSig)
   const from = m * B
   const to = from + B
-  if (exercise.technique === 'fingerpicking') {
+  if (techniqueOf(exercise, m) === 'fingerpicking') {
     return averageChroma(
       input.frames.filter((f) => f.time >= from + 0.25 && f.time < to).map((f) => f.chroma),
     )
@@ -138,7 +162,7 @@ export function judgeChords(
   const secondsPerBeat = 60 / bpm
   const positions = strumPositions(exercise)
   const first = positions[0]?.at ?? 0
-  const strumming = exercise.technique === 'strum'
+  const strummed = (m: number) => techniqueOf(exercise, m) === 'strum'
 
   const measures: MeasureJudgement[] = exercise.measures.map((chord, m) => {
     // Judged once the measure (and its last strum's sound) is over.
@@ -149,17 +173,25 @@ export function judgeChords(
     const ok = sameFamily(match, chord)
     const start = m * B + first
     const changedOnTime =
-      ok && (!strumming || input.onsets.some((o) => Math.abs(o - start) <= CHANGE_TOLERANCE))
+      ok && (!strummed(m) || input.onsets.some((o) => Math.abs(o - start) <= CHANGE_TOLERANCE))
     return { mark: ok ? 'correct' : 'wrong', match, changedOnTime }
   })
 
   const count = exercise.measures.length
-  const chordScore = measures.filter((j) => j.mark === 'correct').length / count
-  const changeScore = measures.filter((j) => j.changedOnTime).length / count
+  const share = (indexes: number[], pick: (j: MeasureJudgement) => boolean) =>
+    indexes.length
+      ? indexes.filter((m) => pick(measures[m] as MeasureJudgement)).length / indexes.length
+      : 1
+  const all = exercise.measures.map((_, m) => m)
+  const strumMeasures = all.filter(strummed)
+  const pickMeasures = all.filter((m) => !strummed(m))
+  const chordScore = share(all, (j) => j.mark === 'correct')
+  // Picked measures keep no beat: changes are judged on the strummed ones only.
+  const changeScore = share(strumMeasures, (j) => j.changedOnTime)
 
   let rhythmScore: number | null = null
-  if (strumming && positions.length) {
-    const expected = exercise.measures.flatMap((_, m) => positions.map((p) => m * B + p.at))
+  if (strumMeasures.length && positions.length) {
+    const expected = strumMeasures.flatMap((m) => positions.map((p) => m * B + p.at))
     const used = new Set<number>()
     let hits = 0
     for (const t of expected) {
@@ -169,11 +201,38 @@ export function judgeChords(
         hits++
       }
     }
-    const end = count * B
-    const extra = input.onsets.filter(
-      (o, k) => !used.has(k) && o >= -STRUM_TOLERANCE && o < end,
-    ).length
+    // Plucks inside picked measures are not strums: only extra onsets in strummed ones count.
+    const extra = input.onsets.filter((o, k) => {
+      if (used.has(k) || o < -STRUM_TOLERANCE) return false
+      const m = Math.min(count - 1, Math.max(0, Math.floor(o / B)))
+      return o < count * B && strummed(m)
+    }).length
     rhythmScore = hits / (expected.length + extra)
+  }
+
+  let stars: Stars
+  if (strumMeasures.length && pickMeasures.length) {
+    // Both parts are scored; the lesson stars are the weaker part.
+    const strumStars = chordStars(
+      'strum',
+      share(strumMeasures, (j) => j.mark === 'correct'),
+      changeScore,
+      rhythmScore,
+    )
+    const pickStars = chordStars(
+      'fingerpicking',
+      share(pickMeasures, (j) => j.mark === 'correct'),
+      0,
+      null,
+    )
+    stars = Math.min(strumStars, pickStars) as Stars
+  } else {
+    stars = chordStars(
+      strumMeasures.length ? 'strum' : 'fingerpicking',
+      chordScore,
+      changeScore,
+      rhythmScore,
+    )
   }
 
   return {
@@ -181,7 +240,7 @@ export function judgeChords(
     chordScore,
     changeScore,
     rhythmScore,
-    stars: chordStars(exercise.technique, chordScore, changeScore, rhythmScore),
+    stars,
     done: now >= chordsRunEnd(exercise),
   }
 }
@@ -232,7 +291,7 @@ export function chordStaff(
   const sig = `${exercise.timeSig.beats}/${exercise.timeSig.beatValue}`
   exercise.measures.forEach((_, m) => {
     out.measureStart.push(out.events.length)
-    const pattern = exercise.technique === 'strum' ? exercise.strum : undefined
+    const pattern = techniqueOf(exercise, m) === 'strum' ? exercise.strum : undefined
     if (pattern) {
       pattern.pattern.forEach((s, i) => {
         out.events.push(

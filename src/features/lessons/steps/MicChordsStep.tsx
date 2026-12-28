@@ -17,9 +17,11 @@ import { MicExerciseShell } from '@/features/mic/exercise/MicExerciseShell'
 import { useMicRun } from '@/features/mic/exercise/useMicRun'
 import {
   beatsPerMeasure,
+  capoShapeSymbol,
   chordStaff,
   judgeChords,
   strumPositions,
+  techniqueOf,
   type ChordExercise,
   type ChordFrame,
   type ChordsResult,
@@ -37,12 +39,17 @@ type MicChordsData = StepOf<'micChords'>
 const MAX_FRAMES = 20000
 
 export function MicChordsStep({ step, instrument, outcome, onComplete }: StepProps<MicChordsData>) {
-  const { measures, timeSig, bpm, technique } = step
+  const { measures, timeSig, bpm, technique, techniques } = step
   const exercise: ChordExercise = useMemo(
-    () => ({ measures, timeSig, technique, strum: step.strum }),
-    [measures, timeSig, technique, step.strum],
+    () => ({ measures, timeSig, technique, techniques, strum: step.strum }),
+    [measures, timeSig, technique, techniques, step.strum],
   )
   const symbols = useMemo(() => measures.map(formatChordSymbol), [measures])
+  // With a capo the measures are the sounding chords; the diagrams show the shapes to play.
+  const shapes = useMemo(
+    () => measures.map((c) => (step.capo ? capoShapeSymbol(c, step.capo) : formatChordSymbol(c))),
+    [measures, step.capo],
+  )
   const config = isFretted(instrument) ? getInstrumentConfig(instrument) : undefined
   // Strums are drawn on the middle line of the staff.
   const slash = config ? writtenToSounding(parse('B4'), config) : parse('B4')
@@ -86,7 +93,7 @@ export function MicChordsStep({ step, instrument, outcome, onComplete }: StepPro
         accuracy: r.chordScore,
         score: r.stars / 3,
         message:
-          technique === 'fingerpicking'
+          !techniques?.includes('strum') && technique === 'fingerpicking'
             ? ro.micChords.fingerpickingSummary(r.chordScore)
             : ro.micChords.summary(r.chordScore, r.changeScore, r.rhythmScore ?? 0),
       })
@@ -120,19 +127,21 @@ export function MicChordsStep({ step, instrument, outcome, onComplete }: StepPro
   const now = run.now ?? 0
   const measure = running ? Math.min(measures.length - 1, Math.max(0, Math.floor(now / B))) : 0
   const currentSymbol = symbols[measure]
-  const nextSymbol = symbols[measure + 1]
+  const currentShape = shapes[measure]
+  const nextShape = shapes[measure + 1]
   // The event being played: its strum position in the measure.
   const inMeasure = now - measure * B
   const strumIndex = positions.length
     ? Math.max(0, positions.filter((p) => p.at <= inMeasure + 0.1).length - 1)
     : 0
-  const eventOffset = step.strum
-    ? step.strum.pattern.findIndex(
-        (_, i, all) =>
-          all.slice(0, i + 1).filter((s) => s !== 'rest' && s !== 'ghost').length ===
-          strumIndex + 1,
-      )
-    : 0
+  const eventOffset =
+    step.strum && techniqueOf(exercise, measure) === 'strum'
+      ? step.strum.pattern.findIndex(
+          (_, i, all) =>
+            all.slice(0, i + 1).filter((s) => s !== 'rest' && s !== 'ghost').length ===
+            strumIndex + 1,
+        )
+      : 0
   const highlight =
     running && now >= 0 ? (staff.measureStart[measure] ?? 0) + Math.max(0, eventOffset) : undefined
   const marks = staff.events.map((_, i) => {
@@ -143,6 +152,7 @@ export function MicChordsStep({ step, instrument, outcome, onComplete }: StepPro
 
   const diagram = (symbol: string | undefined, label: string, soft: boolean) => {
     const shape = symbol && instrument === 'guitar' ? shapeFor(symbol) : undefined
+    // The capo moves the sound, not the shape: say which shape is drawn.
     return (
       <div className={cn('flex flex-1 flex-col items-center gap-1', soft && 'opacity-60')}>
         <p className="text-caption text-ink-muted uppercase">{label}</p>
@@ -182,10 +192,11 @@ export function MicChordsStep({ step, instrument, outcome, onComplete }: StepPro
         />
         <p className="text-small font-bold text-ink-muted">
           {ro.micChords.measure(measure + 1, measures.length)}
+          {step.capo ? ` · ${ro.micChords.capo(step.capo)}` : ''}
         </p>
         <div className="flex gap-3">
-          {diagram(currentSymbol, ro.micChords.now, false)}
-          {diagram(nextSymbol, ro.micChords.next, true)}
+          {diagram(currentShape, ro.micChords.now, false)}
+          {diagram(nextShape, ro.micChords.next, true)}
         </div>
         <ol className="flex flex-wrap gap-2" aria-live="polite">
           {symbols.map((symbol, m) => {
