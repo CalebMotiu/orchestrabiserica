@@ -57,23 +57,13 @@ export default defineConfig({
         workbox: {
           // App shell, fonts, icons, lesson content (bundled JS/JSON) and the piano
           // samples (public/audio/piano, ~1.4 MB) are precached, so sound works offline.
-          globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,json,webmanifest,mp3}'],
-          // Scores can be large; they are cached on first use instead.
-          globIgnores: ['scores/**'],
+          // Scores (public/scores: manifest.json and every .musicxml / .mxl) are
+          // precached too, so a new score arrives with the next app update and works offline (E10-01).
+          globPatterns: ['**/*.{js,css,html,woff2,svg,png,ico,json,webmanifest,mp3,musicxml,mxl}'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/scores\//],
+          // A missing score must be a 404, not the app shell.
+          navigateFallbackDenylist: [/^\/scores\/.+\.(musicxml|mxl|json)$/],
           cleanupOutdatedCaches: true,
-          runtimeCaching: [
-            {
-              urlPattern: ({ url }) => url.pathname.startsWith('/scores/'),
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'scores',
-                expiration: { maxEntries: 300 },
-                cacheableResponse: { statuses: [0, 200] },
-              },
-            },
-          ],
         },
         devOptions: { enabled: false },
       }),

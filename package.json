@@ -7,7 +7,9 @@
     "node": ">=22"
   },
   "scripts": {
+    "predev": "node scripts/build-score-manifest.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/build-score-manifest.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -17,10 +19,13 @@
     "validate-content": "node scripts/validate-content.mjs",
     "format": "prettier --write .",
     "icons": "pwa-assets-generator",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "scores:manifest": "node scripts/build-score-manifest.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",
+    "fflate": "^0.8.4",
+    "opensheetmusicdisplay": "^3.0.0",
     "pitchy": "^4.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -42,6 +47,7 @@
     "@types/react-dom": "^19.3.0",
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@xmldom/xmldom": "^0.9.12",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",
