@@ -16,6 +16,9 @@ export class ScoreFileError extends Error {
   }
 }
 
+/** `/scores/preview` opens the file preview, so no published score may use this id. */
+export const RESERVED_ID = 'preview'
+
 export const SCORE_EXTENSIONS = ['.musicxml', '.mxl'] as const
 
 /** Slug used as the score's id and in its URL: '09 O MÂNTUITORULE.mxl' → '09-o-mantuitorule'. */
@@ -87,6 +90,12 @@ export function buildManifest(files: readonly ScoreFile[], parser: XmlParser): M
     .map((f) => manifestEntry(f, parser))
   const seen = new Map<string, string>()
   for (const s of scores) {
+    if (s.id === RESERVED_ID) {
+      throw new ScoreFileError(
+        s.file,
+        `numele „${RESERVED_ID}” e rezervat pentru previzualizare; redenumește fișierul`,
+      )
+    }
     const clash = seen.get(s.id)
     if (clash)
       throw new ScoreFileError(

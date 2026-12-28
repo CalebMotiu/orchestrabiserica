@@ -4,6 +4,7 @@ import { ro } from '@/i18n/ro'
 import { markOpened } from '@/features/scores/library'
 import { loadScore, type LoadedScore } from '@/features/scores/loadScore'
 import { ScorePlayer } from '@/features/scores/ScorePlayer'
+import { ScorePreview } from '@/features/scores/ScorePreview'
 
 type Loaded =
   | { status: 'loading' }
@@ -11,8 +12,12 @@ type Loaded =
   | { status: 'error' }
   | ({ status: 'ready' } & LoadedScore)
 
+const PREVIEW_ID = 'preview'
+
 export function Component() {
   const { id = '' } = useParams()
+  // "/scores/preview" is the file preview (E10-07), not a published score.
+  if (id === PREVIEW_ID) return <ScorePreview />
   return <LoadedScoreScreen key={id} id={id} />
 }
 

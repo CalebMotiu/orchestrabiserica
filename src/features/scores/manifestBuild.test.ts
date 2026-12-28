@@ -57,6 +57,11 @@ describe('score manifest (E10-01)', () => {
     expect(() => buildManifest(badZip, parser)).toThrow(/zip\.mxl: .*ZIP/)
   })
 
+  it('refuses the id that the file preview uses', () => {
+    const files = [{ name: 'Preview.musicxml', bytes: strToU8(MINIMAL) }]
+    expect(() => buildManifest(files, parser)).toThrow(/Preview\.musicxml: .*rezervat/)
+  })
+
   it('ids are plain slugs, and two files that give the same id are refused', () => {
     expect(scoreId('09 O MÂNTUITORULE.mxl')).toBe('09-o-mantuitorule')
     const same = [
