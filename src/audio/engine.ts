@@ -39,7 +39,7 @@ export type VoiceId = 'piano' | PluckVoiceId | SampledVoiceId
 const isSampled = (voice: VoiceId): voice is SampledVoiceId =>
   voice === 'guitarSampled' || voice === 'mandolinSampled'
 
-const SAMPLED = {
+export const SAMPLED = {
   guitarSampled: {
     dir: 'guitar',
     notes: 'A2 As2 B2 C3 Cs3 D3 Ds3 E3 F3 Fs3 G3 Gs3 A3 As3 B3 C4 Cs4 D4 Ds4 E4 F4 Fs4 G4 Gs4',
@@ -52,7 +52,8 @@ const SAMPLED = {
   },
   mandolinSampled: {
     dir: 'mandolin',
-    notes: 'E2 Gs2 B2 D3 Fs3 A3 Cs4 E4 Gs4 B4 D5 Fs5 A5',
+    // Ds5: the recording named D5 in the source set is really a D♯5 (622 Hz, measured).
+    notes: 'E2 Gs2 B2 D3 Fs3 A3 Cs4 E4 Gs4 B4 Ds5 Fs5 A5',
     release: 0.25,
     lowpassHz: 7500,
     levelDb: 2,

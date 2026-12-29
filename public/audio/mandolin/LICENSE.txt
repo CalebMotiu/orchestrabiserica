@@ -1,3 +1,5 @@
 Samples from the Tone.js instrument collection (https://github.com/nbrosowsky/tonejs-instruments),
 licensed under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
 The mandolin voice uses the nylon-string guitar samples (guitar-nylon), played short and bright.
+
+Note: the source file labelled D5 is actually a D#5 (measured 622 Hz), so it is stored here as Ds5.mp3.
