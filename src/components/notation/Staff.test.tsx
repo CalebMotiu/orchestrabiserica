@@ -152,4 +152,52 @@ describe('Staff', () => {
     // < 50 ms check is the timing shown on /dev/instruments on a device.
     expect(result()?.ms).toBeLessThan(250)
   })
+
+  describe('follows the row being sung', () => {
+    const scrollBy = vi.fn()
+    beforeEach(() => {
+      scrollBy.mockClear()
+      window.scrollBy = scrollBy as unknown as typeof window.scrollBy
+      vi.stubGlobal('matchMedia', () => ({ matches: false }))
+      // jsdom has no layout: pretend the staff starts 700 px down a 800 px screen.
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        top: 700,
+        bottom: 900,
+        height: 200,
+        left: 0,
+        right: 328,
+        width: 328,
+        x: 0,
+        y: 700,
+        toJSON: () => ({}),
+      })
+    })
+    afterEach(() => {
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    })
+
+    it('scrolls to a row that is off the screen when the highlight moves onto it', async () => {
+      const { rerender, result } = await renderStaff({ ...EIGHT_MEASURES, highlightIndex: 0 })
+      const last = (result()?.notes.length ?? 1) - 1
+      scrollBy.mockClear()
+      rerender(<Staff width={328} {...EIGHT_MEASURES} highlightIndex={last} />)
+      await waitFor(() => expect(scrollBy).toHaveBeenCalled())
+      const arg = scrollBy.mock.calls.at(-1)?.[0] as ScrollToOptions
+      expect(arg.top).toBeGreaterThan(0)
+      expect(arg.behavior).toBe('smooth')
+    })
+
+    it('jumps instead of gliding when the phone asks for reduced motion', async () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: true }))
+      await renderStaff({ ...EIGHT_MEASURES, highlightIndex: 5 })
+      await waitFor(() => expect(scrollBy).toHaveBeenCalled())
+      expect((scrollBy.mock.calls.at(-1)?.[0] as ScrollToOptions).behavior).toBe('auto')
+    })
+
+    it('does not scroll a staff with a single row', async () => {
+      await renderStaff({ ...C_MAJOR_SCALE, highlightIndex: 6 })
+      expect(scrollBy).not.toHaveBeenCalled()
+    })
+  })
 })
