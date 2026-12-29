@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Card } from '@/components/ui/Card'
+import { StatusMessage } from '@/components/ui/StatusMessage'
 import { ro } from '@/i18n/ro'
 import { cn } from '@/lib/cn'
 import { loadManifest, type Manifest, type ManifestScore } from '@/features/scores/manifest'
@@ -63,14 +64,35 @@ export function Component() {
           </button>
         ))}
       </div>
-      {manifest === undefined && <p className="text-ink-muted">{ro.library.loading}</p>}
-      {manifest === 'error' && <p role="alert">{ro.library.error}</p>}
+      {manifest === undefined && <StatusMessage mood="neutral" message={ro.library.loading} />}
+      {manifest === 'error' && (
+        <StatusMessage
+          tone="error"
+          message={ro.library.error}
+          action={{ label: ro.common.retry, onClick: () => window.location.reload() }}
+        />
+      )}
       {manifest && manifest !== 'error' && (
         <>
           <p className="text-small font-extrabold tracking-wide text-ink-muted">
             {ro.library.count(list.length)}
           </p>
-          {list.length === 0 && <p className="text-ink-muted">{ro.library.empty}</p>}
+          {list.length === 0 && (
+            <StatusMessage
+              message={ro.library.empty}
+              action={
+                query || filter !== 'all'
+                  ? {
+                      label: ro.library.clearFilters,
+                      onClick: () => {
+                        setQuery('')
+                        setFilter('all')
+                      },
+                    }
+                  : undefined
+              }
+            />
+          )}
           <ul className="flex flex-col gap-3">
             {list.map((score) => (
               <li key={score.id}>

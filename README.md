@@ -17,16 +17,18 @@ npm install
 npm run dev          # http://localhost:5173 — component gallery at /dev/ui
 ```
 
-| Script              | What it does                                          |
-| ------------------- | ----------------------------------------------------- |
-| `npm run dev`       | Vite dev server                                       |
-| `npm run build`     | Type-check and build to `dist/` (with service worker) |
-| `npm run preview`   | Serve the production build locally                    |
-| `npm test`          | Vitest (jsdom + React Testing Library)                |
-| `npm run lint`      | ESLint                                                |
-| `npm run typecheck` | TypeScript, strict                                    |
-| `npm run format`    | Prettier (write); `format:check` only checks          |
-| `npm run icons`     | Regenerate PWA icons from `public/icon.svg`           |
+| Script              | What it does                                                   |
+| ------------------- | -------------------------------------------------------------- |
+| `npm run dev`       | Vite dev server                                                |
+| `npm run build`     | Type-check and build to `dist/` (with service worker)          |
+| `npm run preview`   | Serve the production build locally                             |
+| `npm test`          | Vitest (jsdom + React Testing Library)                         |
+| `npm run lint`      | ESLint                                                         |
+| `npm run typecheck` | TypeScript, strict                                             |
+| `npm run format`    | Prettier (write); `format:check` only checks                   |
+| `npm run size`      | Initial JavaScript (gzip) of `dist/` against the 250 KB budget |
+| `npm run analyze`   | Build and write `dist/stats.html`, a map of every chunk        |
+| `npm run icons`     | Regenerate PWA icons from `public/icon.svg`                    |
 
 ## Project layout
 
@@ -55,6 +57,23 @@ The Nunito variable font (latin + latin-ext, for ă â î ș ț) is self-hosted 
 fonts, icons and lesson content. `/scores/*` is cached on first use (cache-first). When a new
 deploy is waiting, the app shows “Actualizare disponibilă — reîncarcă”. The service worker is
 only active in production builds: test offline with `npm run build && npm run preview`.
+
+## Performance (E11-03)
+
+Heavy libraries load only where they are used: Tone.js (first sound), VexFlow (staffs),
+OpenSheetMusicDisplay (score player), pitchy (microphone exercises); every route and every
+lesson unit is its own chunk. `npm run size` checks the first screen against the budget and runs in CI.
+`npm run analyze` writes `dist/stats.html` to see what is in each chunk.
+
+| Measure                                       | Target   | Result                                     |
+| --------------------------------------------- | -------- | ------------------------------------------ |
+| Initial JavaScript, gzip (`npm run size`)     | < 250 KB | **154.8 KB** (2026-12-29)                  |
+| Largest lazy chunks, gzip                     | n/a      | OSMD 386 KB, VexFlow 476 KB, Tone.js 79 KB |
+| Lighthouse mobile performance                 | ≥ 85     | _to measure on the production URL_         |
+| First lesson opens after install, mid Android | < 2 s    | _to measure, see docs/qa-checklist.md_     |
+
+Lighthouse: Chrome DevTools → Lighthouse → Mobile → Performance, on the Netlify URL in an
+incognito window. (The Lighthouse CLI refuses to run under an x64 Node on Apple Silicon.)
 
 ## Deploy (Netlify)
 

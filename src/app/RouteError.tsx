@@ -9,6 +9,10 @@ export function RouteError() {
       <h1 className="text-heading">{ro.error.title}</h1>
       <p className="text-ink-muted">{ro.error.body}</p>
       <Button onClick={() => window.location.reload()}>{ro.error.reload}</Button>
+      {/* A plain link: after a crash, a full page load is the safest way home. */}
+      <a href="/" className="min-h-tap py-2 text-body font-extrabold text-primary underline">
+        {ro.notFound.home}
+      </a>
     </main>
   )
 }

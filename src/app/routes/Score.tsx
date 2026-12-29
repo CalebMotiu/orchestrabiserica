@@ -1,4 +1,5 @@
 import { useParams } from 'react-router'
+import { StatusMessage } from '@/components/ui/StatusMessage'
 import { ro } from '@/i18n/ro'
 import { markOpened } from '@/features/scores/library'
 import { ScorePlayer } from '@/features/scores/ScorePlayer'
@@ -17,14 +18,21 @@ export function Component() {
 function LoadedScoreScreen({ id }: { id: string }) {
   const loaded = useLoadedScore(id, markOpened)
   if (loaded.status === 'loading')
-    return <p className="py-10 text-center text-ink-muted">{ro.scorePlayer.loading}</p>
+    return <StatusMessage mood="neutral" message={ro.scorePlayer.loading} />
   if (loaded.status === 'missing')
-    return <p className="py-10 text-center">{ro.scorePlayer.notFound}</p>
+    return (
+      <StatusMessage
+        message={ro.scorePlayer.notFound}
+        action={{ label: ro.scorePlayer.back, to: '/scores' }}
+      />
+    )
   if (loaded.status === 'error')
     return (
-      <p role="alert" className="py-10 text-center">
-        {ro.scorePlayer.error}
-      </p>
+      <StatusMessage
+        tone="error"
+        message={ro.scorePlayer.error}
+        action={{ label: ro.scorePlayer.back, to: '/scores' }}
+      />
     )
   return (
     <ScorePlayer

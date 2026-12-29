@@ -24,6 +24,7 @@ export const routes: RouteObject[] = [
           { path: 'scores/:id', lazy: () => import('./routes/Score') },
           { path: 'tuner', lazy: () => import('./routes/Tuner') },
           { path: 'settings', lazy: () => import('./routes/Settings') },
+          { path: 'despre', lazy: () => import('./routes/Privacy') },
         ],
       },
       { path: 'lesson/:instrument/:lessonId', lazy: () => import('./routes/Lesson') },

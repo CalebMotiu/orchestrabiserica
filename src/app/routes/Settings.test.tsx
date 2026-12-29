@@ -186,3 +186,17 @@ it('shows the app version', async () => {
   expect(screen.getByText(ro.settings.version(__APP_VERSION__))).toBeInTheDocument()
   expect(__APP_VERSION__).toMatch(/^\d+\.\d+\.\d+/)
 })
+
+it('switches the answer sounds and vibrations off and on, and saves them (E11-04)', async () => {
+  const user = await open()
+  const sounds = screen.getByRole('switch', { name: ro.settings.feedbackSounds })
+  const haptics = screen.getByRole('switch', { name: ro.settings.haptics })
+  expect(sounds).toBeChecked()
+  expect(haptics).toBeChecked()
+  await user.click(sounds)
+  await user.click(haptics)
+  expect(useSettingsStore.getState()).toMatchObject({ feedbackSounds: false, haptics: false })
+  await waitFor(async () => expect(await repo.getSetting('feedbackSounds')).toBe(false))
+  await user.click(sounds)
+  expect(useSettingsStore.getState().feedbackSounds).toBe(true)
+})

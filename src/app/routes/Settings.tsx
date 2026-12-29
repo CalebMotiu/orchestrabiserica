@@ -3,14 +3,16 @@
  * sensitivity; export / import / reset progress; app version.
  */
 import { useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { CLICK_SOUND_IDS } from '@/audio/click'
 import { previewClick } from '@/audio/engine'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Modal } from '@/components/ui/Modal'
 import { Slider } from '@/components/ui/Slider'
+import { Toggle } from '@/components/ui/Toggle'
 import { Toast } from '@/components/ui/Toast'
-import { DownloadIcon, TrashIcon, UploadIcon } from '@/components/ui/icons'
+import { ChevronRightIcon, DownloadIcon, TrashIcon, UploadIcon } from '@/components/ui/icons'
 import {
   backupFileName,
   backupSummary,
@@ -22,6 +24,8 @@ import {
 } from '@/features/progress/backup'
 import { reloadStores } from '@/features/progress/hydrate'
 import { useSettingsStore } from '@/features/progress/settingsStore'
+import { InstallHelp } from '@/features/pwa/InstallHelp'
+import { useInstallState } from '@/features/pwa/install'
 import { LatencyCalibration } from '@/features/mic/LatencyCalibration'
 import * as repo from '@/db/repo'
 import { ro } from '@/i18n/ro'
@@ -50,9 +54,19 @@ export function Component() {
   const metronomeSound = useSettingsStore((s) => s.metronomeSound)
   const micSensitivity = useSettingsStore((s) => s.micSensitivity)
   const latencyOffsetMs = useSettingsStore((s) => s.latencyOffsetMs)
-  const { setVolume, setMetronomeSound, setMicSensitivity, setLatencyOffsetMs } =
-    useSettingsStore.getState()
+  const feedbackSounds = useSettingsStore((s) => s.feedbackSounds)
+  const haptics = useSettingsStore((s) => s.haptics)
+  const {
+    setVolume,
+    setMetronomeSound,
+    setMicSensitivity,
+    setLatencyOffsetMs,
+    setFeedbackSounds,
+    setHaptics,
+  } = useSettingsStore.getState()
   const [calibrating, setCalibrating] = useState(false)
+  const install = useInstallState()
+  const [installHelp, setInstallHelp] = useState(false)
 
   const fileInput = useRef<HTMLInputElement>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -158,6 +172,26 @@ export function Component() {
         </div>
       </Section>
 
+      <Section title={ro.settings.feedback}>
+        <div>
+          <Toggle
+            label={ro.settings.feedbackSounds}
+            checked={feedbackSounds}
+            onChange={(on) => void setFeedbackSounds(on)}
+          />
+          <p className="text-small text-ink-muted">{ro.settings.feedbackSoundsHint}</p>
+        </div>
+        <hr className="border-line" />
+        <div>
+          <Toggle
+            label={ro.settings.haptics}
+            checked={haptics}
+            onChange={(on) => void setHaptics(on)}
+          />
+          <p className="text-small text-ink-muted">{ro.settings.hapticsHint}</p>
+        </div>
+      </Section>
+
       <Section title={ro.settings.mic}>
         <Slider
           label={ro.settings.micSensitivity}
@@ -219,11 +253,28 @@ export function Component() {
         </Button>
       </Section>
 
+      {!install.standalone && (
+        <Section title={ro.install.title}>
+          <p className="text-body text-ink-muted">{ro.install.intro}</p>
+          <Button variant="secondary" block onClick={() => setInstallHelp(true)}>
+            {install.canPrompt ? ro.install.install : ro.install.showHow}
+          </Button>
+          <InstallHelp open={installHelp} onClose={() => setInstallHelp(false)} state={install} />
+        </Section>
+      )}
+
       <Section title={ro.settings.about}>
         <div>
           <p className="text-subheading">{ro.app.name}</p>
           <p className="text-body text-ink-muted">{ro.settings.version(__APP_VERSION__)}</p>
         </div>
+        <Link
+          to="/despre"
+          className="flex min-h-tap items-center justify-between rounded-md text-body font-extrabold text-primary"
+        >
+          {ro.privacy.open}
+          <ChevronRightIcon size={20} />
+        </Link>
       </Section>
 
       <Modal open={calibrating} onClose={() => setCalibrating(false)} title={ro.calibration.title}>

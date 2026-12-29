@@ -20,6 +20,8 @@
     "format": "prettier --write .",
     "icons": "pwa-assets-generator",
     "format:check": "prettier --check .",
+    "analyze": "ANALYZE=1 vite build",
+    "size": "node scripts/bundle-size.mjs",
     "scores:manifest": "node scripts/build-score-manifest.mjs"
   },
   "dependencies": {
@@ -48,6 +50,7 @@
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@xmldom/xmldom": "^0.9.12",
+    "axe-core": "^4.14.1",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -56,6 +59,7 @@
     "globals": "^17.15.0",
     "jsdom": "^29.1.1",
     "prettier": "^3.10.2",
+    "rollup-plugin-visualizer": "^7.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",

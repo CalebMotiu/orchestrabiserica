@@ -24,7 +24,7 @@ export function Toggle({ label, checked, onChange, disabled }: ToggleProps) {
         onClick={() => onChange(!checked)}
         className={cn(
           'relative h-8 w-14 shrink-0 rounded-pill border-2 transition-colors outline-none',
-          'focus-visible:ring-4 focus-visible:ring-primary-soft disabled:opacity-50',
+          'focus-visible:ring-4 focus-visible:ring-primary-strong disabled:opacity-50',
           checked ? 'border-primary-strong bg-primary' : 'border-line-strong bg-surface-sunken',
         )}
       >

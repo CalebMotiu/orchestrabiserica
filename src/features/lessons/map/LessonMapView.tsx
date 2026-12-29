@@ -134,7 +134,7 @@ function LessonNode({ instrument, node, onOpen, ref }: LessonNodeProps) {
           className={cn(
             'relative flex items-center justify-center rounded-pill outline-none',
             'transition-transform duration-75 active:translate-y-0.5',
-            'focus-visible:ring-4 focus-visible:ring-primary-soft',
+            'focus-visible:ring-4 focus-visible:ring-primary-strong',
             isNext ? 'size-22' : 'size-18',
             lesson.kind === 'recap' && 'bg-transparent',
             lesson.kind === 'exam' &&

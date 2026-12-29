@@ -83,7 +83,7 @@ export function ResultScreen({
         <p className={cn('text-caption uppercase', ACCENT[result.instrument].text)}>
           {lessonLabel}
         </p>
-        <Mascot mood={mascotMoodFor(stars)} size={128} className="animate-fade-in" />
+        <Mascot mood={mascotMoodFor(stars)} size={128} className="motion-safe:animate-mascot-hop" />
         <StarRating value={stars} size="lg" animated className="mt-2" />
         <h1 className="mt-2 text-title">{ro.result.title[stars]}</h1>
         <p className="text-body-lg text-ink-muted">{ro.result.message[stars]}</p>

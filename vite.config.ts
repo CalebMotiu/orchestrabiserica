@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { visualizer } from 'rollup-plugin-visualizer'
 
 const isTest = process.env.VITEST === 'true'
 const src = fileURLToPath(new URL('./src', import.meta.url))
@@ -21,6 +22,8 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    // `npm run analyze` writes dist/stats.html: a map of what is in every chunk (E11-03).
+    !!process.env.ANALYZE && visualizer({ filename: 'dist/stats.html', gzipSize: true }),
     !isTest &&
       VitePWA({
         registerType: 'prompt',

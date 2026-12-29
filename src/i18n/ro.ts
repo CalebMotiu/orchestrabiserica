@@ -140,6 +140,61 @@ export const ro = {
     reload: 'Reîncarcă',
     offlineReady: 'Aplicația merge acum și fără internet.',
   },
+  install: {
+    title: 'Instalează aplicația',
+    bannerTitle: 'Pune aplicația pe telefon',
+    bannerText: 'Se deschide ca o aplicație, și fără internet.',
+    install: 'Instalează',
+    showHow: 'Arată-mi cum',
+    later: 'Mai târziu',
+    installed: 'Aplicația e instalată. O găsești printre aplicațiile telefonului.',
+    intro:
+      'Cu aplicația pe ecranul principal o deschizi dintr-o atingere și merge și fără internet.',
+    iosSteps: [
+      { title: 'Atinge butonul Partajează', text: 'E pătrățelul cu săgeată, jos în Safari.' },
+      {
+        title: 'Alege „Adaugă pe ecranul principal”',
+        text: 'Derulează în jos în meniu până îl vezi.',
+      },
+      { title: 'Atinge „Adaugă”', text: 'Gata! Iconița apare printre aplicațiile tale.' },
+    ],
+    iosOtherBrowser:
+      'Pe iPhone, instalarea merge cel mai sigur din Safari. Deschide această adresă în Safari și urmează pașii.',
+    androidSteps: [
+      { title: 'Deschide meniul browserului', text: 'Cele trei puncte de sus, din dreapta.' },
+      { title: 'Alege „Instalează aplicația”', text: 'Sau „Adaugă pe ecranul principal”.' },
+      { title: 'Confirmă', text: 'Iconița apare printre aplicațiile tale.' },
+    ],
+    desktopText:
+      'Pe laptop, în Chrome sau Edge, caută butonul de instalare din dreapta barei de adrese.',
+    stepNumber: (n: number) => `Pasul ${n}`,
+  },
+  privacy: {
+    title: 'Despre și confidențialitate',
+    open: 'Despre și confidențialitate',
+    intro: 'OrchestraBiserica e făcută pentru orchestra bisericii. Nu strângem nimic despre tine.',
+    points: [
+      { title: 'Fără cont', text: 'Nu te înregistrezi și nu te conectezi nicăieri.' },
+      {
+        title: 'Fără date personale',
+        text: 'Nu cerem nume, e-mail, vârstă sau telefon, și nu știm cine ești.',
+      },
+      {
+        title: 'Progresul rămâne la tine',
+        text: 'Stelele, XP-ul, seria și insignele se salvează doar pe acest dispozitiv. Nu pleacă pe niciun server. Dacă ștergi datele browserului sau schimbi telefonul, le poți muta cu „Exportă progresul” din Setări.',
+      },
+      {
+        title: 'Microfonul ascultă doar cât cânți',
+        text: 'Sunetul de la microfon e analizat pe loc, în telefon, ca să vedem ce notă cânți. Nu se înregistrează, nu se salvează și nu se trimite nicăieri.',
+      },
+      {
+        title: 'Fără statistici și urmăritoare',
+        text: 'Nu folosim analytics, reclame, cookie-uri de urmărire sau scripturi de la alții. Fonturile, sunetele și partiturile vin toate de la aplicația însăși.',
+      },
+    ],
+    footer: 'Întrebări? Întreabă-l pe dirijor. El poate vedea tot ce face aplicația.',
+    back: 'Înapoi la setări',
+  },
   result: {
     lessonLabel: (lessonId: string) => `Lecția ${lessonId}`,
     title: {
@@ -254,6 +309,11 @@ export const ro = {
     mic: 'Microfon',
     micSensitivity: 'Sensibilitate',
     micLevels: ['Scăzută', 'Medie', 'Ridicată'],
+    feedback: 'Răspunsuri',
+    feedbackSounds: 'Sunete la răspuns',
+    feedbackSoundsHint: 'Un sunet scurt de pian când răspunzi bine sau greșit.',
+    haptics: 'Vibrații ușoare',
+    hapticsHint: 'Telefonul vibrează scurt după fiecare răspuns.',
     micHint: 'Mai sus, dacă aplicația nu te aude când cânți încet.',
     progress: 'Progres',
     progressText:
@@ -750,6 +810,7 @@ export const ro = {
     filterAll: 'Toate',
     count: (n: number) => (n === 1 ? '1 PIESĂ' : `${n} PIESE`),
     empty: 'Nicio piesă nu se potrivește cu căutarea.',
+    clearFilters: 'Arată toate piesele',
     loading: 'Se încarcă piesele…',
     error: 'Nu am putut încărca lista de piese.',
     lastOpened: 'Deschisă ultima dată',
