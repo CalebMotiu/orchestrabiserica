@@ -120,7 +120,7 @@ function PadButton({
       onClick={onClick}
       className={cn(
         'min-h-14 rounded-lg border-2 border-b-4 px-1 text-body-lg font-extrabold outline-none',
-        'transition-transform duration-75 focus-visible:ring-4 focus-visible:ring-primary-soft',
+        'transition-transform duration-75 focus-visible:ring-4 focus-visible:ring-primary-strong',
         !disabled && 'active:translate-y-[2px] active:border-b-2',
         BUTTON[state],
       )}
@@ -457,7 +457,7 @@ function ChordSlots<A>({
               onClick={() => onSelect(i)}
               className={cn(
                 'flex w-18 flex-col items-center gap-1 rounded-xl border-2 bg-surface-raised p-2 outline-none',
-                'focus-visible:ring-4 focus-visible:ring-primary-soft',
+                'focus-visible:ring-4 focus-visible:ring-primary-strong',
                 !check && i === active ? 'border-primary ring-4 ring-primary-soft' : 'border-line',
               )}
             >

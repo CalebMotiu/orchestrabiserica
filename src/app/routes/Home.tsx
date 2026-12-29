@@ -5,6 +5,7 @@ import { ChevronRightIcon, StarIcon } from '@/components/ui/icons'
 import { InstrumentIcon } from '@/components/instruments/InstrumentIcon'
 import { ACCENT } from '@/components/instruments/accent'
 import { INSTRUMENTS, type InstrumentInfo } from '@/content/instruments'
+import { InstallBanner } from '@/features/pwa/InstallBanner'
 import { useProgressSummary, type InstrumentProgress } from '@/features/progress/useProgressSummary'
 import { ro } from '@/i18n/ro'
 
@@ -80,6 +81,8 @@ export function Component() {
         <h1 className="mt-1 text-title">{ro.home.title}</h1>
         <p className="mt-2 text-body text-ink-muted">{ro.home.subtitle}</p>
       </header>
+
+      <InstallBanner />
 
       <div className="flex flex-col gap-4">
         {active.map((info) => (

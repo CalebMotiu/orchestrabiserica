@@ -15,6 +15,7 @@ import { Mascot } from '@/components/ui/Mascot'
 import { Modal } from '@/components/ui/Modal'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { CloseIcon } from '@/components/ui/icons'
+import { giveFeedback } from '@/features/feedback/effects'
 import { MetronomePanel } from '@/features/metronome/MetronomePanel'
 import { finishLesson, type LessonResult } from '@/features/progress/finishLesson'
 import { ResultScreen } from '@/features/progress/ResultScreen'
@@ -116,6 +117,7 @@ function LessonRun({
   )
   const answer = useCallback((outcome: StepOutcome) => {
     dispatch({ type: 'answer', outcome })
+    if (!outcome.skipped) giveFeedback(outcome.correct ? 'success' : 'error')
     // A placeholder step has nothing to give feedback on.
     if (outcome.skipped) {
       setPending(null)
@@ -297,7 +299,13 @@ function Feedback({
         tone={correct ? 'success' : 'error'}
         title={correct ? ro.player.correctTitle : ro.player.wrongTitle}
         message={feedbackMessage(item, outcome)}
-        aside={<Mascot mood={correct ? 'happy' : 'encouraging'} size={56} className="-my-1" />}
+        aside={
+          <Mascot
+            mood={correct ? 'happy' : 'encouraging'}
+            size={56}
+            className="-my-1 motion-safe:animate-mascot-hop"
+          />
+        }
       >
         <Button
           // Its own element (not the reused Verifică button), so autoFocus applies.

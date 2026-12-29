@@ -28,6 +28,8 @@ export interface SettingsState extends SettingsMap {
   setMicSensitivity(sensitivity: number): Promise<void>
   /** Saved by the latency calibration (E7-04); clamped to ±LATENCY_OFFSET_LIMIT_MS. */
   setLatencyOffsetMs(ms: number): Promise<void>
+  setFeedbackSounds(on: boolean): Promise<void>
+  setHaptics(on: boolean): Promise<void>
 }
 
 /** Larger offsets are measurement errors, not real device latency. */
@@ -97,6 +99,8 @@ export function createSettingsStore(
             ? Math.round(Math.min(LATENCY_OFFSET_LIMIT_MS, Math.max(-LATENCY_OFFSET_LIMIT_MS, ms)))
             : 0,
         ),
+      setFeedbackSounds: (on) => save('feedbackSounds', on),
+      setHaptics: (on) => save('haptics', on),
     }
   })
 }

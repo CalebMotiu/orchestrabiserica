@@ -35,7 +35,7 @@ export function Button({
       className={cn(
         'inline-flex select-none items-center justify-center gap-2 rounded-md px-5 text-button',
         'transition-[transform,border-width] duration-75 outline-none',
-        'focus-visible:ring-4 focus-visible:ring-primary-soft',
+        'focus-visible:ring-4 focus-visible:ring-primary-strong',
         size === 'lg' ? 'min-h-continue' : 'min-h-button',
         pressable && 'border-b-4 active:translate-y-[2px] active:border-b-2',
         'disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-sunken disabled:text-line-strong disabled:active:translate-y-0',

@@ -7,11 +7,14 @@ import { db } from '@/db/db'
 import * as repo from '@/db/repo'
 import { useProgressStore } from '@/features/progress/progressStore'
 import { useStatsStore } from '@/features/progress/statsStore'
+import { giveFeedback } from '@/features/feedback/effects'
 import { ro } from '@/i18n/ro'
 import { lessonSchema, type Lesson } from '../schema'
 import { LessonPlayer, type LessonPlayerProps } from './LessonPlayer'
 import { DEFAULT_STEPS, type StepRegistry } from './registry'
 import type { StepProps } from './steps'
+
+vi.mock('@/features/feedback/effects', () => ({ giveFeedback: vi.fn() }))
 
 /** Test step: "Bun" / "Greșit" pick the answer; mic steps finish with 0–3 stars. */
 function StubStep({ step, outcome, onPending, onComplete }: StepProps) {
@@ -120,6 +123,21 @@ beforeEach(async () => {
 })
 
 describe('lesson player', () => {
+  it('chimes and vibrates once per answer: success when right, error when wrong (E11-04)', async () => {
+    vi.mocked(giveFeedback).mockClear()
+    const { user } = renderPlayer()
+    await user.click(bottomButton(ro.common.continue))
+    await user.click(screen.getByRole('button', { name: 'Greșit' }))
+    await user.click(bottomButton(ro.common.check))
+    expect(giveFeedback).toHaveBeenCalledTimes(1)
+    expect(giveFeedback).toHaveBeenLastCalledWith('error')
+    await user.click(bottomButton(ro.player.gotIt))
+    await user.click(screen.getByRole('button', { name: 'Bun' }))
+    await user.click(bottomButton(ro.common.check))
+    expect(giveFeedback).toHaveBeenCalledTimes(2)
+    expect(giveFeedback).toHaveBeenLastCalledWith('success')
+  })
+
   it('runs a lesson from the first step to the result, re-asking a wrong answer at the end', async () => {
     const { user, continueTo } = renderPlayer()
 

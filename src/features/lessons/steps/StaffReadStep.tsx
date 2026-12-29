@@ -323,7 +323,7 @@ function NamePad({
               onClick={() => setAlter(alter === a ? 0 : a)}
               className={cn(
                 'min-h-12 flex-1 rounded-lg border-2 border-b-4 text-heading outline-none',
-                'focus-visible:ring-4 focus-visible:ring-primary-soft',
+                'focus-visible:ring-4 focus-visible:ring-primary-strong',
                 BUTTON[alter === a ? 'selected' : 'idle'],
               )}
             >
@@ -344,7 +344,7 @@ function NamePad({
               onClick={() => tap(step)}
               className={cn(
                 'min-h-14 rounded-lg border-2 border-b-4 text-body-lg font-extrabold outline-none',
-                'transition-transform duration-75 focus-visible:ring-4 focus-visible:ring-primary-soft',
+                'transition-transform duration-75 focus-visible:ring-4 focus-visible:ring-primary-strong',
                 !disabled && 'active:translate-y-[2px] active:border-b-2',
                 BUTTON[state],
               )}

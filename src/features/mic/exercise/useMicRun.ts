@@ -55,13 +55,23 @@ export function useMicRun(options: {
     [options.bpm],
   )
 
-  // Leaving the exercise stops the metronome.
+  // The click is for the count-in only: through the speakers it reaches the mic and
+  // is heard as a strum or as part of the chord. The beat dots keep showing the pulse.
+  const clicksBefore = useRef<boolean | null>(null)
+  const restoreClicks = useCallback(() => {
+    if (clicksBefore.current === null) return
+    useMetronomeStore.getState().setClicksOn(clicksBefore.current)
+    clicksBefore.current = null
+  }, [])
+
+  // Leaving the exercise stops the metronome and gives the click setting back.
   useEffect(
     () => () => {
       run.current++
       useMetronomeStore.getState().stop()
+      restoreClicks()
     },
-    [],
+    [restoreClicks],
   )
 
   useEffect(() => {
@@ -78,6 +88,8 @@ export function useMicRun(options: {
     const token = ++run.current
     const store = useMetronomeStore.getState()
     store.configure({ bpm, beatsPerMeasure })
+    if (clicksBefore.current === null) clicksBefore.current = store.clicksOn
+    store.setClicksOn(false)
     setPhase('counting')
     setNow(null)
     const downbeat = await store.countInThen(countInMeasures)
@@ -93,15 +105,17 @@ export function useMicRun(options: {
   const stop = useCallback(() => {
     run.current++
     useMetronomeStore.getState().stop()
+    restoreClicks()
     setPhase('idle')
     setNow(null)
-  }, [])
+  }, [restoreClicks])
 
   const finish = useCallback(() => {
     run.current++
     useMetronomeStore.getState().stop()
+    restoreClicks()
     setPhase('done')
-  }, [])
+  }, [restoreClicks])
 
   const beatOf = useCallback((time: number) => micTimeToBeat(time, metronome), [])
 

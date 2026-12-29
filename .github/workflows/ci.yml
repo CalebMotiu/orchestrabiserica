@@ -32,3 +32,5 @@ jobs:
           fi
       - run: npm test
       - run: npm run build
+      # E11-03: the first screen stays under 250 KB of gzipped JavaScript.
+      - run: npm run size

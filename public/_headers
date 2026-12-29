@@ -21,6 +21,6 @@
 /workbox-*
   Cache-Control: public, max-age=31536000, immutable
 
-# Scores are also cached by the service worker (cache-first).
+# Scores are precached by the service worker; the browser always asks the server first.
 /scores/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: no-cache

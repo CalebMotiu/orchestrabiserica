@@ -22,6 +22,7 @@ import { useElementWidth } from '@/lib/useElementWidth'
 import { ACCENT } from '../instruments/accent'
 import type { StaffRenderResult } from './renderStaff'
 import { loadStaffRenderer, type RendererModule } from './staffLoader'
+import { scrollToReveal } from './followLine'
 import { noteLabel } from './staffModel'
 
 /** ↓ ↑ and, for strokes made in the air that must not sound (E9-03), lighter ones. */
@@ -135,6 +136,21 @@ export function Staff({
     if (highlightIndex !== undefined) {
       el.querySelector(`.ob-n-${highlightIndex}`)?.classList.add('ob-staff-hl')
     }
+  }, [result, highlightIndex])
+
+  // With several rows, the page follows the note to be sung: the row is always in view.
+  useLayoutEffect(() => {
+    const el = engraving.current
+    if (!el || !result || highlightIndex === undefined || result.lines.length < 2) return
+    const note = result.notes.find((n) => n.index === highlightIndex)
+    const line = note && result.lines[note.line]
+    const box = el.getBoundingClientRect()
+    // Not laid out (tests, hidden tab): nothing to follow.
+    if (!line || box.height === 0 || typeof window.scrollBy !== 'function') return
+    const delta = scrollToReveal(box.top + line.top, box.top + line.bottom, window.innerHeight)
+    if (delta === 0) return
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    window.scrollBy({ top: delta, behavior: calm ? 'auto' : 'smooth' })
   }, [result, highlightIndex])
 
   const marksKey = noteMarks.map((m) => m ?? '').join(',')

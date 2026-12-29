@@ -228,3 +228,26 @@ export const PlayIcon = (p: IconProps) => (
     <path d="M7 5l12 7-12 7z" fill="currentColor" />
   </svg>
 )
+
+/** iOS "Share" button: a box with an arrow leaving the top. */
+export const ShareIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 15V4M8.5 7.5 12 4l3.5 3.5" />
+    <path d="M7 11H6a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 18 11h-1" />
+  </svg>
+)
+/** iOS "Add to Home Screen": a square with a plus. */
+export const AddSquareIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="4" y="4" width="16" height="16" rx="3.5" />
+    <path d="M12 8.5v7M8.5 12h7" />
+  </svg>
+)
+/** Browser overflow menu (three dots). */
+export const MoreIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="5.5" r="1.2" />
+    <circle cx="12" cy="12" r="1.2" />
+    <circle cx="12" cy="18.5" r="1.2" />
+  </svg>
+)

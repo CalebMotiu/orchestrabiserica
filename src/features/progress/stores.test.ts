@@ -210,11 +210,15 @@ describe('settings store', () => {
     await store.getState().setMetronomeSound('click')
     await store.getState().setMicSensitivity(0.9)
     await store.getState().setLatencyOffsetMs(1000)
+    await store.getState().setFeedbackSounds(false)
+    await store.getState().setHaptics(false)
     expect(store.getState()).toMatchObject({
       volume: 1,
       metronomeSound: 'click',
       micSensitivity: 0.9,
       latencyOffsetMs: 400,
+      feedbackSounds: false,
+      haptics: false,
     })
     expect(applyVolume).toHaveBeenLastCalledWith(1)
     expect(await repo.getSettings(db)).toEqual({
@@ -222,6 +226,8 @@ describe('settings store', () => {
       metronomeSound: 'click',
       micSensitivity: 0.9,
       latencyOffsetMs: 400,
+      feedbackSounds: false,
+      haptics: false,
     })
     await store.getState().setLatencyOffsetMs(-35.6)
     expect(store.getState().latencyOffsetMs).toBe(-36)

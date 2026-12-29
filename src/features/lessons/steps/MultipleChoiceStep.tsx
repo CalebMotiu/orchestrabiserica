@@ -152,7 +152,7 @@ function AnswerTile({
       className={cn(
         'flex min-h-[72px] items-center justify-center rounded-lg border-2 border-b-4 px-3 py-2',
         'select-none text-heading outline-none transition-transform duration-75',
-        'focus-visible:ring-4 focus-visible:ring-primary-soft',
+        'focus-visible:ring-4 focus-visible:ring-primary-strong',
         !disabled && 'active:translate-y-[2px] active:border-b-2',
         TILE[state],
       )}
@@ -296,7 +296,7 @@ function SoundPrompt({ sound, instrument }: { sound: Sound; instrument: Instrume
         className={cn(
           'flex size-28 items-center justify-center rounded-xl border-b-4 border-primary-strong',
           'bg-primary text-on-color outline-none transition-transform duration-75',
-          'focus-visible:ring-4 focus-visible:ring-primary-soft active:translate-y-[2px] active:border-b-2',
+          'focus-visible:ring-4 focus-visible:ring-primary-strong active:translate-y-[2px] active:border-b-2',
         )}
       >
         <SpeakerIcon size={56} />
@@ -309,7 +309,7 @@ function SoundPrompt({ sound, instrument }: { sound: Sound; instrument: Instrume
           className={cn(
             'flex size-16 items-center justify-center rounded-lg border-2 border-b-4 border-line',
             'border-b-line-strong bg-surface-raised text-primary outline-none transition-transform duration-75',
-            'focus-visible:ring-4 focus-visible:ring-primary-soft active:translate-y-[2px] active:border-b-2',
+            'focus-visible:ring-4 focus-visible:ring-primary-strong active:translate-y-[2px] active:border-b-2',
           )}
         >
           <TurtleIcon size={30} />

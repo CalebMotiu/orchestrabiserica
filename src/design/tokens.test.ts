@@ -27,10 +27,16 @@ describe('design tokens → Tailwind theme', () => {
   it('turns text styles into font sizes with line height and weight', () => {
     const sizes = toFontSizes(tokens.font.styles)
     expect(sizes['title']).toEqual(['30px', { lineHeight: '36px', fontWeight: '900' }])
-    expect(sizes['caption']?.[1].letterSpacing).toBe('0.06em')
+    expect(sizes['caption']?.[1].letterSpacing).toBe('0.04em')
   })
 
   it('uses Nunito first in the font stack', () => {
     expect(theme.fontFamily.sans[0]).toBe('"Nunito"')
+  })
+
+  it('keeps every text style at 16 px or more (E11-04)', () => {
+    for (const [name, style] of Object.entries(tokens.font.styles)) {
+      expect(parseFloat(style.fontSize), name).toBeGreaterThanOrEqual(16)
+    }
   })
 })

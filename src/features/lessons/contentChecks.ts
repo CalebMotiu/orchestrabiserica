@@ -253,6 +253,11 @@ export function musicProblems(
       const at = ['units', u, 'lessons', l]
       lesson.steps.forEach((step, s) => checker.step(step, [...at, 'steps', s]))
       if (lesson.micExercise) checker.step(lesson.micExercise, [...at, 'micExercise'])
+      lesson.variants?.forEach((variant, v) => {
+        const vat = [...at, 'variants', v]
+        variant.steps.forEach((step, s) => checker.step(step, [...vat, 'steps', s]))
+        if (variant.micExercise) checker.step(variant.micExercise, [...vat, 'micExercise'])
+      })
     }),
   )
   return checker.problems
@@ -309,6 +314,11 @@ export function introducedProblems(units: readonly { lessons: readonly Lesson[] 
       }
       lesson.steps.forEach((step, s) => check(step, [...at, 'steps', s]))
       if (lesson.micExercise) check(lesson.micExercise, [...at, 'micExercise'])
+      lesson.variants?.forEach((variant, v) => {
+        const vat = [...at, 'variants', v]
+        variant.steps.forEach((step, s) => check(step, [...vat, 'steps', s]))
+        if (variant.micExercise) check(variant.micExercise, [...vat, 'micExercise'])
+      })
     }),
   )
   return problems

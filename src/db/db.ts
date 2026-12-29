@@ -82,6 +82,10 @@ export interface SettingsMap {
    * calibration, E7-04). Subtracted from tap times in rhythm exercises (E6-08).
    */
   latencyOffsetMs: number
+  /** Short piano chime after a right or wrong answer (E11-04). */
+  feedbackSounds: boolean
+  /** Light vibration after an answer, where the phone supports it (E11-04). */
+  haptics: boolean
 }
 
 export type SettingKey = keyof SettingsMap
@@ -103,6 +107,8 @@ export const DEFAULT_SETTINGS: Readonly<SettingsMap> = {
   metronomeSound: 'wood',
   micSensitivity: 0.5,
   latencyOffsetMs: 0,
+  feedbackSounds: true,
+  haptics: true,
 }
 
 /**
